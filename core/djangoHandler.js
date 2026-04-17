@@ -31,7 +31,7 @@ function waitForDjango(url, timeout = 30000) {
 }
 
 async function startDjango() {
-  const pwaDir = path.join(__dirname, '..', 'PWA', 'PCU_hackathon', 'PCU_hackathon');
+  const pwaDir = path.join(__dirname, '..', 'PWA', 'PWA 1', 'PWA2');
   
   const fs = require('fs');
   // Decide python command based on platform

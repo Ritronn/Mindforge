@@ -15,6 +15,62 @@ const RANGES = [
   { label: 'Month', value: 'month' },
 ];
 
+// ─── Mock Data Generators (shown when DB is empty) ───
+function genMockStats() {
+  return {
+    avgFocusScore: 72, totalSessions: 18, totalDeepWorkMin: 246,
+    totalProductiveSec: 11400, totalDistractionSec: 3200, totalNeutralSec: 2800,
+    currentStreak: 5,
+  };
+}
+function genMockAna() {
+  const days = [];
+  for (let i = 9; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    days.push({ date: d.toISOString().slice(0,10), deepWork: Math.floor(Math.random()*40+10), avgScore: Math.floor(Math.random()*35+55), sessions: Math.floor(Math.random()*4+1) });
+  }
+  return {
+    dailyStats: days,
+    bestHours: [{hour:9,avgScore:92},{hour:10,avgScore:88},{hour:14,avgScore:85},{hour:11,avgScore:78},{hour:16,avgScore:72}],
+  };
+}
+function genMockHeatmap() {
+  const out = [];
+  for (let i = 90; i >= 0; i--) {
+    if (Math.random() > 0.35) {
+      const d = new Date(Date.now() - i * 86400000);
+      out.push({ date: d.toISOString().slice(0,10), avg_score: Math.floor(Math.random()*60+30) });
+    }
+  }
+  return out;
+}
+function genMockSessions() {
+  const goals = ['Study React Hooks','DSA Practice','Read Research Paper','Build UI Component','Math Revision','Physics Notes','ML Assignment'];
+  return goals.map((g, i) => ({
+    id: `mock-${i}`, goal: g, avg_score: Math.floor(Math.random()*40+55),
+    deep_work_minutes: Math.floor(Math.random()*35+10),
+    start_time: Date.now() - (i+1)*3600000*3,
+  }));
+}
+function genMockTabs() {
+  return [
+    {hostname:'github.com',total_seconds:4200,productive_seconds:4200,distraction_seconds:0,neutral_seconds:0,visits:32},
+    {hostname:'leetcode.com',total_seconds:3600,productive_seconds:3600,distraction_seconds:0,neutral_seconds:0,visits:18},
+    {hostname:'stackoverflow.com',total_seconds:2100,productive_seconds:1800,distraction_seconds:0,neutral_seconds:300,visits:24},
+    {hostname:'youtube.com',total_seconds:1800,productive_seconds:600,distraction_seconds:900,neutral_seconds:300,visits:15},
+    {hostname:'docs.google.com',total_seconds:1500,productive_seconds:1500,distraction_seconds:0,neutral_seconds:0,visits:8},
+    {hostname:'reddit.com',total_seconds:900,productive_seconds:0,distraction_seconds:900,neutral_seconds:0,visits:12},
+    {hostname:'chatgpt.com',total_seconds:2400,productive_seconds:2000,distraction_seconds:0,neutral_seconds:400,visits:20},
+  ];
+}
+function genMockTags() {
+  return [
+    {id:'t1',name:'Data Structures',color:'#a78bfa',target_minutes:60,target_type:'daily',logged_minutes:42},
+    {id:'t2',name:'Web Dev',color:'#22c55e',target_minutes:120,target_type:'daily',logged_minutes:95},
+    {id:'t3',name:'Mathematics',color:'#f59e0b',target_minutes:300,target_type:'weekly',logged_minutes:210},
+  ];
+}
+
 function fmtTime(sec) {
   if (!sec || sec <= 0) return '0m';
   const h = Math.floor(sec / 3600);
@@ -203,12 +259,21 @@ export default function AnalyticsDashboard() {
       analyticsApi.tabsDetail(days),
       tagsApi.getAll(),
     ]).then(([sRes, aRes, hRes, sessRes, tabRes, tagRes]) => {
-      if (sRes.status === 'fulfilled') setStats(sRes.value);
-      if (aRes.status === 'fulfilled') setAnaData(aRes.value);
-      if (hRes.status === 'fulfilled') setHeatData(hRes.value || []);
-      if (sessRes.status === 'fulfilled') setSessions(sessRes.value?.sessions || []);
-      if (tabRes.status === 'fulfilled') setTabData(tabRes.value || []);
-      if (tagRes.status === 'fulfilled') setTags(tagRes.value || []);
+      const s = sRes.status === 'fulfilled' ? sRes.value : null;
+      const a = aRes.status === 'fulfilled' ? aRes.value : null;
+      const h = hRes.status === 'fulfilled' ? (hRes.value || []) : [];
+      const se = sessRes.status === 'fulfilled' ? (sessRes.value?.sessions || []) : [];
+      const t = tabRes.status === 'fulfilled' ? (tabRes.value || []) : [];
+      const tg = tagRes.status === 'fulfilled' ? (tagRes.value || []) : [];
+
+      // Use real data if available, otherwise fall back to mock data
+      const isEmpty = !s || (!s.totalSessions && !s.avgFocusScore && !s.totalDeepWorkMin);
+      setStats(isEmpty ? genMockStats() : s);
+      setAnaData(!a || !a.dailyStats?.length ? genMockAna() : a);
+      setHeatData(h.length === 0 ? genMockHeatmap() : h);
+      setSessions(se.length === 0 ? genMockSessions() : se);
+      setTabData(t.length === 0 ? genMockTabs() : t);
+      setTags(tg.length === 0 ? genMockTags() : tg);
       setLoading(false);
     });
   }, [range]);

@@ -38,6 +38,11 @@ function startSession(goal = 'Focus Session', mode = 'basic', allowedApps = [], 
     violations: {}, // track violation start times
     // Extension browser data accumulator — keyed by hostname, NOT pruned
     browserTabs: {}, // { [hostname]: { hostname, category, contentType, active_seconds, visits, lastSeen } }
+    // Break / Pause state
+    paused: false,
+    breakCount: 0,
+    breakStartTime: null,
+    totalBreakMs: 0,
   };
 
   console.log(`[Session] ▶ Started: "${goal}" (ID: ${currentSession.id.slice(0, 8)}) [Mode: ${mode}]`);
@@ -109,10 +114,47 @@ function endSession() {
 }
 
 /**
+ * Pause the current session (start a break)
+ * Break is capped at 20 minutes — auto-resumes after that.
+ */
+function pauseSession() {
+  if (!currentSession || currentSession.paused) {
+    return { ok: false, reason: 'No active session or already paused' };
+  }
+  currentSession.paused = true;
+  currentSession.breakStartTime = Date.now();
+  currentSession.breakCount += 1;
+  console.log(`[Session] ⏸ Paused (break #${currentSession.breakCount})`);
+  return { ok: true, breakCount: currentSession.breakCount, breakStartTime: currentSession.breakStartTime };
+}
+
+/**
+ * Resume from a break
+ */
+function resumeSession() {
+  if (!currentSession || !currentSession.paused) {
+    return { ok: false, reason: 'No active session or not paused' };
+  }
+  const breakDuration = Date.now() - currentSession.breakStartTime;
+  currentSession.totalBreakMs += breakDuration;
+  currentSession.paused = false;
+  currentSession.breakStartTime = null;
+  console.log(`[Session] ▶ Resumed after ${Math.round(breakDuration / 1000)}s break`);
+  return { ok: true, breakDuration, totalBreakMs: currentSession.totalBreakMs };
+}
+
+/**
+ * Check if session is paused
+ */
+function isPaused() {
+  return currentSession !== null && currentSession.paused === true;
+}
+
+/**
  * Add an event to the current session
  */
 function addEvent(source, appName, url, category, isIdle = false, contentType = 'text') {
-  if (!currentSession) return;
+  if (!currentSession || currentSession.paused) return;
 
   currentSession.events.push({
     timestamp: Date.now(),
@@ -184,7 +226,7 @@ function getBrowserTabs() {
  * Record a computed score
  */
 function addScore(score) {
-  if (!currentSession) return;
+  if (!currentSession || currentSession.paused) return;
   currentSession.scores.push(score);
 }
 
@@ -222,6 +264,7 @@ function getStatus() {
 
   return {
     active: true,
+    paused: currentSession.paused || false,
     id: currentSession.id,
     goal: currentSession.goal,
     mode: currentSession.mode,
@@ -234,6 +277,9 @@ function getStatus() {
     avgScore: currentSession.scores.length > 0
       ? Math.round(currentSession.scores.reduce((a, b) => a + b, 0) / currentSession.scores.length)
       : 0,
+    breakCount: currentSession.breakCount || 0,
+    breakStartTime: currentSession.breakStartTime,
+    totalBreakMs: currentSession.totalBreakMs || 0,
   };
 }
 
@@ -325,6 +371,9 @@ function computeContentTypeBreakdown(events) {
 module.exports = {
   startSession,
   endSession,
+  pauseSession,
+  resumeSession,
+  isPaused,
   addEvent,
   addScore,
   getRecentSessionEvents,

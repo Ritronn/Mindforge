@@ -227,6 +227,18 @@ async function classify(extractedContent, sessionGoal, userAllowlist = [], userB
     return { category: 'neutral', confidence: 0.5, label: 'no active session', contentType: ct, method: 'no-session' };
   }
 
+  // Special case: YouTube homepage, search, and feeds should be neutral
+  // We want to block distracting videos, not the platform itself before the user can search
+  if (hostname.includes('youtube.com') && extractedContent.url) {
+    try {
+      const pathname = new URL(extractedContent.url).pathname;
+      if (pathname === '/' || pathname === '/results' || pathname.startsWith('/feed/')) {
+        console.log(`[MindForge] — NEUTRAL (YouTube navigation): ${extractedContent.url}`);
+        return { category: 'neutral', confidence: 0.9, label: 'YouTube Navigation', contentType: 'video', method: 'special-case' };
+      }
+    } catch (e) {}
+  }
+
   // ─── Initialize ML models if needed ───
   ensureMLReady();
 

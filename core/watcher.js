@@ -161,8 +161,8 @@ async function startWatcher(broadcast) {
   console.log('[Watcher] PowerShell script ready');
 
   watcherInterval = setInterval(() => {
-    // Only record when session is active
-    if (!session.isActive()) return;
+    // Only record when session is active and NOT on break
+    if (!session.isActive() || session.isPaused()) return;
 
     try {
       const win = getActiveWindowWindows();

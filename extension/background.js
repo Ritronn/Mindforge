@@ -292,6 +292,16 @@ function handleWSMessage(data) {
       break;
     }
 
+    case 'session_paused':
+      sessionState.paused = true;
+      broadcastToAllTabs({ type: 'HIDE_OVERLAY', reason: 'break' });
+      break;
+
+    case 'session_resumed':
+      sessionState.paused = false;
+      classifyActiveTab();
+      break;
+
     case 'session_status':
       if (data.active) {
         sessionState.active = true;
@@ -299,6 +309,7 @@ function handleWSMessage(data) {
         sessionState.goal = data.goal || '';
         sessionState.score = data.lastScore || 0;
         sessionState.startTime = data.startTime || Date.now();
+        sessionState.paused = data.paused || false;
       }
       break;
   }
@@ -361,9 +372,9 @@ async function classifyTab(tabId, url, title) {
   }
 
   // Check break mode
-  const onBreak = await isBreakModeActive();
+  const onBreak = sessionState.paused || await isBreakModeActive();
   if (onBreak) {
-    console.log('[MindForge] Skipping — break mode');
+    console.log('[MindForge] Skipping — break mode / paused');
     try {
       await chrome.tabs.sendMessage(tabId, { type: 'HIDE_OVERLAY', reason: 'break' });
     } catch (e) { console.warn('[MindForge] sendMessage error (break):', e.message); }

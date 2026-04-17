@@ -507,6 +507,24 @@ Reply with ONLY a valid JSON object, nothing else:
       res.json(session.getStatus());
     });
 
+    // Pause session (take a break — 20 min max)
+    app.post('/session/pause', (req, res) => {
+      const result = session.pauseSession();
+      if (result.ok) {
+        broadcast({ type: 'session_paused', breakCount: result.breakCount });
+      }
+      res.json(result);
+    });
+
+    // Resume session (end break)
+    app.post('/session/resume', (req, res) => {
+      const result = session.resumeSession();
+      if (result.ok) {
+        broadcast({ type: 'session_resumed', breakDuration: result.breakDuration });
+      }
+      res.json(result);
+    });
+
     // ═══════════════════════════════════════════
     //  DATA ENDPOINTS (Supabase)
     // ═══════════════════════════════════════════

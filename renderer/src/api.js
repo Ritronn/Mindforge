@@ -35,6 +35,12 @@ export const sessionApi = {
   /** End the current session, returns { ok, summary } */
   end: () => apiFetch('/session/end', { method: 'POST' }),
 
+  /** Pause session (take a break) */
+  pause: () => apiFetch('/session/pause', { method: 'POST' }),
+
+  /** Resume session (end break) */
+  resume: () => apiFetch('/session/resume', { method: 'POST' }),
+
   /** Get current session status */
   status: () => apiFetch('/session/status'),
 };

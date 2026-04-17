@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { habitsApi, scraperApi, analyticsApi } from '../api';
 
 const animations = `
@@ -21,14 +21,72 @@ const animations = `
 export default function DailyHabits() {
   const [breathingRunning, setBreathingRunning] = useState(false);
   const [breathSeconds, setBreathSeconds] = useState(5 * 60);
+  
+  const [readRunning, setReadRunning] = useState(false);
+  const [readSeconds, setReadSeconds] = useState(5 * 60);
+
   const [habits, setHabits] = useState({ read_done: false, meditation_done: false, session_done: false, streak_count: 0 });
   const [loading, setLoading] = useState(true);
   const [scrapedContent, setScrapedContent] = useState([]);
   const [fetchingScraper, setFetchingScraper] = useState(false);
   const [scraperTopic, setScraperTopic] = useState('Deep Learning');
-  const [lastCompleted, setLastCompleted] = useState(null); // 'read', 'meditation', 'session'
+  const [lastCompleted, setLastCompleted] = useState(null);
 
   const breathDisplay = `${Math.floor(breathSeconds / 60)}:${String(breathSeconds % 60).padStart(2,'0')}`;
+  const readDisplay = `${Math.floor(readSeconds / 60)}:${String(readSeconds % 60).padStart(2,'0')}`;
+
+  // Shared ambient audio
+  const ambientAudioRef = useRef(null);
+
+  useEffect(() => {
+    ambientAudioRef.current = new Audio('https://actions.google.com/sounds/v1/water/rain_on_roof.ogg');
+    ambientAudioRef.current.loop = true;
+    ambientAudioRef.current.volume = 0.4;
+    return () => ambientAudioRef.current?.pause();
+  }, []);
+
+  useEffect(() => {
+    // Play music if either timer is running
+    if (readRunning || breathingRunning) {
+      ambientAudioRef.current?.play().catch(() => {});
+    } else {
+      ambientAudioRef.current?.pause();
+    }
+  }, [readRunning, breathingRunning]);
+
+  useEffect(() => {
+    let t;
+    if (readRunning) {
+      t = setInterval(() => {
+        setReadSeconds(s => {
+          if (s <= 1) {
+            setReadRunning(false);
+            if (!habits.read_done) toggleHabit('read_done', 'read');
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(t);
+  }, [readRunning, habits.read_done]);
+
+  useEffect(() => {
+    let t;
+    if (breathingRunning) {
+      t = setInterval(() => {
+        setBreathSeconds(s => {
+          if (s <= 1) {
+            setBreathingRunning(false);
+            if (!habits.meditation_done) toggleHabit('meditation_done', 'meditation');
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(t);
+  }, [breathingRunning, habits.meditation_done]);
 
   useEffect(() => {
     habitsApi.get().then(h => { setHabits(h); setLoading(false); }).catch(() => setLoading(false));
@@ -36,19 +94,15 @@ export default function DailyHabits() {
     const initScraper = async () => {
       setFetchingScraper(true);
       try {
-        // 1. Fetch top goal of the day
         const topGoalRes = await analyticsApi.topGoal();
         const topic = topGoalRes?.goal || 'Deep Learning';
         setScraperTopic(topic);
 
-        // 2. Fetch scraped content for that goal
         const data = await scraperApi.fetchContent(topic);
         const articles = data.results || data.recommendations || (Array.isArray(data) ? data : []);
         setScrapedContent(articles.slice(0, 3));
         if (data.topic) setScraperTopic(data.topic);
-      } catch (err) {
-        console.error('Scraper init failed:', err);
-      } finally {
+      } catch (err) {} finally {
         setFetchingScraper(false);
       }
     };
@@ -58,13 +112,10 @@ export default function DailyHabits() {
 
   async function toggleHabit(key, apiKey) {
     const newVal = !habits[key];
-    if (newVal) setLastCompleted(apiKey); // Trigger animation
+    if (newVal) setLastCompleted(apiKey);
     setHabits(h => ({ ...h, [key]: newVal }));
     try { await habitsApi.complete(apiKey); } catch (_) {}
-    // Refresh to get updated streak
     try { const fresh = await habitsApi.get(); setHabits(fresh); } catch (_) {}
-    
-    // Reset animation state after a delay
     setTimeout(() => setLastCompleted(null), 1500);
   }
 
@@ -100,14 +151,20 @@ export default function DailyHabits() {
 
         {/* CARD 1 — 5-min Read */}
         <div style={{ background: '#111111', borderRadius: '16px', padding: '24px', border: '1px solid rgba(255,255,255,0.08)', minHeight: '380px', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '8px' }}>
+          <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
               <div style={{ width: '36px', height: '36px', background: '#1a1a2e', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>📖</div>
               <div>
                 <div style={{ color: '#ffffff', fontSize: '18px', fontWeight: 600 }}>5-min Read</div>
                 <div style={{ color: '#6b7280', fontSize: '14px', marginTop: '2px' }}>Personalized: {scraperTopic}</div>
               </div>
             </div>
+            {/* Read Timer Display */}
+            {!readDone && (
+              <div style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', padding: '4px 10px', borderRadius: '8px', fontWeight: 700, fontSize: '16px', height: 'fit-content' }}>
+                {readDisplay}
+              </div>
+            )}
           </div>
 
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', marginBottom: '20px', paddingRight: '4px' }}>
@@ -121,7 +178,6 @@ export default function DailyHabits() {
                   key={idx} 
                   onClick={() => {
                     if (item.link) window.open(item.link, '_blank');
-                    if (!readDone) toggleHabit('read_done', 'read');
                   }}
                   style={{ 
                     background: 'rgba(255,255,255,0.03)', 
@@ -149,23 +205,35 @@ export default function DailyHabits() {
             )}
           </div>
 
-          <button
-            onClick={() => toggleHabit('read_done', 'read')}
-            style={{ 
-              background: readDone ? '#1a1a1a' : 'linear-gradient(135deg, #6366f1, #4f46e5)', 
-              color: readDone ? '#6b7280' : '#ffffff', 
-              borderRadius: '8px', 
-              padding: '12px', 
-              width: '100%', 
-              fontSize: '14px', 
-              fontWeight: 600, 
-              border: readDone ? '1px solid #374151' : 'none', 
-              cursor: 'pointer',
-              marginTop: 'auto'
-            }}
-          >
-            {readDone ? '✓ Completed' : 'Mark Daily Read Done'}
-          </button>
+          <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
+            {!readDone && (
+              <button
+                onClick={() => setReadRunning(r => !r)}
+                style={{ 
+                  background: readRunning ? '#ef4444' : '#ffffff', 
+                  color: readRunning ? '#ffffff' : '#000000', 
+                  borderRadius: '8px', padding: '12px', width: '100%', fontSize: '14px', fontWeight: 600, border: 'none', cursor: 'pointer' 
+                }}
+              >
+                {readRunning ? '⏸ Pause Timer' : '▶ Start Timer'}
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setReadRunning(false);
+                setReadSeconds(5 * 60);
+                toggleHabit('read_done', 'read');
+              }}
+              style={{ 
+                background: readDone ? '#1a1a1a' : 'transparent', 
+                color: readDone ? '#6b7280' : '#ffffff', 
+                border: readDone ? '1px solid #374151' : '1px solid #6366f1',
+                borderRadius: '8px', padding: '12px', width: readDone ? '100%' : 'auto', fontSize: '14px', fontWeight: 600, cursor: 'pointer' 
+              }}
+            >
+              {readDone ? '✓ Completed' : '✓'}
+            </button>
+          </div>
         </div>
 
         {/* CARD 2 — Guided breathing */}
@@ -176,16 +244,38 @@ export default function DailyHabits() {
           </div>
 
           {/* Circular timer */}
-          <div style={{ width: '120px', height: '120px', borderRadius: '50%', border: '3px solid #312e81', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '12px 0' }}>
-            <span style={{ fontSize: '28px', fontWeight: 700, color: '#ffffff' }}>{breathDisplay}</span>
+          <div style={{ width: '120px', height: '120px', borderRadius: '50%', border: '3px solid #312e81', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '12px 0', position: 'relative' }}>
+            {breathingRunning && (
+              <div style={{ position: 'absolute', inset: -6, borderRadius: '50%', border: '2px solid #6366f1', borderTopColor: 'transparent', animation: 'pop 4s ease-in-out infinite' }} />
+            )}
+            <span style={{ fontSize: '28px', fontWeight: 700, color: '#ffffff' }}>{meditationDone ? '✓' : breathDisplay}</span>
           </div>
 
-          <button
-            onClick={() => setBreathingRunning(r => !r)}
-            style={{ background: '#ffffff', color: '#000000', borderRadius: '8px', padding: '12px', width: '100%', fontSize: '14px', fontWeight: 600, border: 'none', cursor: 'pointer' }}
-          >
-            {breathingRunning ? 'Pause' : 'Begin'}
-          </button>
+          <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+            {!meditationDone && (
+              <button
+                onClick={() => setBreathingRunning(r => !r)}
+                style={{ background: breathingRunning ? '#ef4444' : '#ffffff', color: breathingRunning ? '#ffffff' : '#000000', borderRadius: '8px', padding: '12px', width: '100%', fontSize: '14px', fontWeight: 600, border: 'none', cursor: 'pointer' }}
+              >
+                {breathingRunning ? 'Pause' : 'Begin'}
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setBreathingRunning(false);
+                setBreathSeconds(5 * 60);
+                toggleHabit('meditation_done', 'meditation');
+              }}
+              style={{ 
+                background: meditationDone ? '#1a1a1a' : 'transparent', 
+                color: meditationDone ? '#6b7280' : '#ffffff', 
+                border: meditationDone ? '1px solid #374151' : '1px solid #6366f1',
+                borderRadius: '8px', padding: '12px', width: meditationDone ? '100%' : 'auto', fontSize: '14px', fontWeight: 600, cursor: 'pointer' 
+              }}
+            >
+              {meditationDone ? '✓ Completed' : '✓'}
+            </button>
+          </div>
         </div>
 
         {/* CARD 3 — Session */}

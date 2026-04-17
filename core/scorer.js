@@ -118,7 +118,7 @@ function startScorer(broadcastFn) {
   console.log('[Scorer] Ready — will score when a session is active');
 
   scorerInterval = setInterval(() => {
-    if (!session.isActive()) return; // Only score during active sessions
+    if (!session.isActive() || session.isPaused()) return; // Skip during breaks
 
     const score = computeScore();
     if (score === null) return;

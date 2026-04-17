@@ -286,6 +286,10 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
   const [events, setEvents] = useState([]);           // live activity audit
   const [breakdown, setBreakdown] = useState({ productive: 0, distraction: 0, idle: 0 });
   const [ending, setEnding] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [breakCount, setBreakCount] = useState(0);
+  const [breakElapsed, setBreakElapsed] = useState(0); // seconds into current break
+  const BREAK_MAX = 20 * 60; // 20 minutes in seconds
   const statusInterval = useRef(null);
   const phoneBackgroundSinceRef = useRef(null);
   const alertedPhoneBackgroundRef = useRef(false);
@@ -298,31 +302,70 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
     }
   }, []);
 
-  // Count up elapsed time and check phone background status
+  // Count up elapsed time (only when NOT paused) and check phone background status
   useEffect(() => {
     const t = setInterval(() => {
-      setElapsed(s => s + 1);
+      if (!paused) {
+        setElapsed(s => s + 1);
 
-      // Check if phone has been in the background for > 1 minute
-      if (phoneBackgroundSinceRef.current && !alertedPhoneBackgroundRef.current) {
-        if (Date.now() - phoneBackgroundSinceRef.current > 60000) {
-          // Suppress alert if the user is working productively on their laptop
-          if (lastDesktopCategoryRef.current !== 'productive') {
-            alertedPhoneBackgroundRef.current = true;
-            fetch('http://localhost:39871/desktop-notify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                title: 'Phone Distraction Detected 🚨',
-                message: 'Your phone has been in the background for over a minute! Please return to the Focus Room.'
-              })
-            }).catch(() => {});
+        // Check if phone has been in the background for > 1 minute
+        if (phoneBackgroundSinceRef.current && !alertedPhoneBackgroundRef.current) {
+          if (Date.now() - phoneBackgroundSinceRef.current > 60000) {
+            if (lastDesktopCategoryRef.current !== 'productive') {
+              alertedPhoneBackgroundRef.current = true;
+              fetch('http://localhost:39871/desktop-notify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  title: 'Phone Distraction Detected 🚨',
+                  message: 'Your phone has been in the background for over a minute! Please return to the Focus Room.'
+                })
+              }).catch(() => {});
+            }
           }
         }
       }
     }, 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [paused]);
+
+  // Break countdown timer — auto-resume after 20 min
+  useEffect(() => {
+    if (!paused) { setBreakElapsed(0); return; }
+    const t = setInterval(() => {
+      setBreakElapsed(prev => {
+        const next = prev + 1;
+        if (next >= BREAK_MAX) {
+          handleResume(); // auto-resume
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [paused]);
+
+  // Pause / Resume handlers
+  async function handlePause() {
+    try {
+      const res = await sessionApi.pause();
+      if (res.ok) {
+        setPaused(true);
+        setBreakCount(res.breakCount);
+        setBreakElapsed(0);
+      }
+    } catch (e) { console.warn('[Session] Pause failed:', e.message); }
+  }
+
+  async function handleResume() {
+    try {
+      const res = await sessionApi.resume();
+      if (res.ok) {
+        setPaused(false);
+        setBreakElapsed(0);
+      }
+    } catch (e) { console.warn('[Session] Resume failed:', e.message); }
+  }
 
   // Poll /session/status every 5s for real scores
   useEffect(() => {
@@ -433,12 +476,59 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
   return (
     <div style={{ width: '100%', background: '#000', animation: 'fadeIn 0.3s ease' }}>
 
+      {/* BREAK OVERLAY — shown when session is paused */}
+      {paused && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'fadeIn 0.3s ease' }}>
+          <div style={{ textAlign: 'center', maxWidth: '420px' }}>
+            <div style={{ fontSize: '48px', marginBottom: '16px' }}>☕</div>
+            <h2 style={{ color: '#fff', fontSize: '28px', fontWeight: 700, margin: '0 0 8px 0' }}>Break Time</h2>
+            <p style={{ color: '#9ca3af', fontSize: '15px', margin: '0 0 32px 0' }}>All tracking, scoring & blocking is paused. Relax!</p>
+
+            {/* Countdown ring */}
+            <div style={{ position: 'relative', width: '180px', height: '180px', margin: '0 auto 28px' }}>
+              <svg width="180" height="180" viewBox="0 0 180 180" style={{ transform: 'rotate(-90deg)' }}>
+                <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+                <circle cx="90" cy="90" r="80" fill="none" stroke="#f59e0b" strokeWidth="8"
+                  strokeDasharray={2 * Math.PI * 80}
+                  strokeDashoffset={2 * Math.PI * 80 * (1 - breakElapsed / BREAK_MAX)}
+                  strokeLinecap="round" style={{ transition: 'stroke-dashoffset 1s linear' }} />
+              </svg>
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ fontSize: '36px', fontWeight: 800, color: '#fff', fontFamily: 'monospace' }}>
+                  {String(Math.floor((BREAK_MAX - breakElapsed) / 60)).padStart(2, '0')}:{String((BREAK_MAX - breakElapsed) % 60).padStart(2, '0')}
+                </span>
+                <span style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', letterSpacing: '1px' }}>REMAINING</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '16px', flexWrap: 'wrap' }}>
+              <span style={{ background: 'rgba(245,158,11,0.15)', color: '#f59e0b', padding: '6px 14px', borderRadius: '20px', fontSize: '13px', fontWeight: 600 }}>
+                Break #{breakCount}
+              </span>
+              <span style={{ background: 'rgba(255,255,255,0.06)', color: '#9ca3af', padding: '6px 14px', borderRadius: '20px', fontSize: '13px' }}>
+                {String(Math.floor(breakElapsed / 60)).padStart(2, '0')}:{String(breakElapsed % 60).padStart(2, '0')} elapsed
+              </span>
+            </div>
+
+            <button onClick={handleResume}
+              style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)', color: '#fff', border: 'none', borderRadius: '12px', padding: '14px 40px', fontSize: '16px', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 20px rgba(34,197,94,0.3)' }}>
+              ▶ Resume Session
+            </button>
+            <p style={{ color: '#4b5563', fontSize: '12px', marginTop: '16px' }}>
+              Auto-resumes in {Math.floor((BREAK_MAX - breakElapsed) / 60)}m {(BREAK_MAX - breakElapsed) % 60}s
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* STATUS BAR */}
-      <div style={{ padding: '14px 48px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ padding: '14px 48px', borderBottom: `1px solid ${paused ? 'rgba(245,158,11,0.3)' : 'rgba(255,255,255,0.08)'}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e', animation: 'pulse 1.2s infinite' }} />
-            <span style={{ fontSize: '15px', fontWeight: 600, color: '#22c55e' }}>Session Active</span>
+            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: paused ? '#f59e0b' : '#22c55e', animation: 'pulse 1.2s infinite' }} />
+            <span style={{ fontSize: '15px', fontWeight: 600, color: paused ? '#f59e0b' : '#22c55e' }}>
+              {paused ? 'On Break' : 'Session Active'}
+            </span>
           </div>
           <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.15)' }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -452,6 +542,14 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
               <span style={{ fontSize: '14px', color: '#9ca3af' }}>Live Score: <strong style={{ color: focusScore >= 70 ? '#22c55e' : focusScore >= 40 ? '#f59e0b' : '#ef4444' }}>{focusScore}</strong></span>
             </>
           )}
+          {breakCount > 0 && (
+            <>
+              <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.15)' }} />
+              <span style={{ fontSize: '13px', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', padding: '3px 10px', borderRadius: '12px' }}>
+                ☕ {breakCount} break{breakCount > 1 ? 's' : ''}
+              </span>
+            </>
+          )}
           {visibilityData && visibilityData.awayCount > 0 && (
             <>
               <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.15)' }} />
@@ -461,10 +559,16 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
             </>
           )}
         </div>
-        <button onClick={handleEnd} disabled={ending}
-          style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.6)', color: '#ef4444', borderRadius: '8px', padding: '8px 20px', fontSize: '14px', fontWeight: 500, cursor: ending ? 'not-allowed' : 'pointer', opacity: ending ? 0.5 : 1 }}>
-          {ending ? 'Ending...' : 'End Session'}
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={paused ? handleResume : handlePause}
+            style={{ background: paused ? 'rgba(34,197,94,0.15)' : 'rgba(245,158,11,0.12)', border: `1px solid ${paused ? 'rgba(34,197,94,0.4)' : 'rgba(245,158,11,0.4)'}`, color: paused ? '#22c55e' : '#f59e0b', borderRadius: '8px', padding: '8px 20px', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>
+            {paused ? '▶ Resume' : '⏸ Break'}
+          </button>
+          <button onClick={handleEnd} disabled={ending}
+            style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.6)', color: '#ef4444', borderRadius: '8px', padding: '8px 20px', fontSize: '14px', fontWeight: 500, cursor: ending ? 'not-allowed' : 'pointer', opacity: ending ? 0.5 : 1 }}>
+            {ending ? 'Ending...' : 'End Session'}
+          </button>
+        </div>
       </div>
 
       {/* 3-COLUMN GRID */}

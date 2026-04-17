@@ -241,3 +241,24 @@ CREATE INDEX IF NOT EXISTS idx_eisenhower_tasks_quadrant ON eisenhower_tasks (qu
 ALTER TABLE eisenhower_tasks ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can manage tasks" ON eisenhower_tasks
   FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- =============================================
+-- Email Reports (Daily Focus Reports)
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS email_reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id),
+  recipient_email TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  html_content TEXT,
+  sent_at TIMESTAMPTZ DEFAULT now(),
+  status TEXT DEFAULT 'sent'  -- 'sent' | 'failed'
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_reports_user ON email_reports (user_id);
+CREATE INDEX IF NOT EXISTS idx_email_reports_sent_at ON email_reports (sent_at);
+
+ALTER TABLE email_reports ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can manage email_reports" ON email_reports
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);

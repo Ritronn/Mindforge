@@ -165,6 +165,20 @@ export const scraperApi = {
   },
 };
 
+// ─── Email Reports ────────────────────────────────────────
+export const emailApi = {
+  /** Get list of sent email reports */
+  getHistory: () => apiFetch('/email/history'),
+  /** Get a single email report by ID (includes html_content) */
+  getById: (id) => apiFetch(`/email/${id}`),
+  /** Manually trigger today's daily report */
+  sendNow: (email = null) =>
+    apiFetch('/email/send-now', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+};
+
 // ─── WebSocket hook ───────────────────────────────────────
 import { useEffect, useRef, useCallback } from 'react';
 

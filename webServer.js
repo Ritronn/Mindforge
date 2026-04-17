@@ -13,6 +13,7 @@ const { initAuth, onAuthStateChange } = require('./core/auth');
 const { startServer, broadcast } = require('./core/server');
 const { startWatcher } = require('./core/watcher');
 const { startDjango, stopDjango } = require('./core/djangoHandler');
+const { startEmailScheduler } = require('./core/emailScheduler');
 
 async function main() {
   console.log('\n╔══════════════════════════════════════╗');
@@ -62,6 +63,9 @@ async function main() {
     console.warn('[WARN] Mobile phone session bridging will not be available.');
     // Don't exit — the main app still works without Django
   }
+
+  // Start daily email scheduler (6 PM IST)
+  startEmailScheduler();
 
   console.log('\n[MindForge] ✓ All services started successfully');
   console.log('[MindForge] Open http://localhost:5174 in your browser\n');

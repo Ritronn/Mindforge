@@ -16,6 +16,7 @@ import AmbientPlayer from './components/AmbientPlayer';
 import AuthPage from './components/AuthPage';
 import TagsManager from './components/TagsManager';
 import EisenhowerMatrix from './components/EisenhowerMatrix';
+import EmailHistory from './components/EmailHistory';
 
 const MAIN_NAV = [
   { label: 'Home', path: '/' },
@@ -26,6 +27,7 @@ const MAIN_NAV = [
   { label: 'Tags', path: '/tags' },
   { label: 'Matrix', path: '/matrix' },
   { label: 'Focus Room', path: '/room' },
+  { label: 'Reports', path: '/reports' },
 ];
 
 export default function App() {
@@ -126,6 +128,7 @@ export default function App() {
           <Route path="/tags" element={<TagsManager />} />
           <Route path="/matrix" element={<EisenhowerMatrix />} />
           <Route path="/room" element={<FocusRoom />} />
+          <Route path="/reports" element={<EmailHistory />} />
         </Routes>
       </div>
 

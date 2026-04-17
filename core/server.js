@@ -1114,6 +1114,50 @@ Reply with ONLY a valid JSON object, nothing else:
       } catch (err) { res.status(500).json({ error: err.message }); }
     });
 
+    // ═══════════════════════════════════════════
+    //  EMAIL REPORT ENDPOINTS
+    // ═══════════════════════════════════════════
+
+    const { sendDailyEmail, getEmailHistory, getEmailById } = require('./emailService');
+    const { getUser: getAuthUser } = require('./auth');
+
+    // Get email history for current user
+    app.get('/email/history', async (req, res) => {
+      try {
+        const data = await getEmailHistory();
+        res.json(data);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // Get a single email report content
+    app.get('/email/:id', async (req, res) => {
+      try {
+        const data = await getEmailById(req.params.id);
+        if (!data) return res.status(404).json({ error: 'Not found' });
+        res.json(data);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // Manually trigger daily report (for testing / demo)
+    app.post('/email/send-now', async (req, res) => {
+      try {
+        // Use the authenticated user's email as recipient
+        const user = getAuthUser();
+        const recipientEmail = req.body.email || user?.email;
+        if (!recipientEmail) {
+          return res.status(400).json({ error: 'No recipient email — user not logged in' });
+        }
+        const result = await sendDailyEmail(recipientEmail);
+        res.json(result);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
     // ─── HTTP + WebSocket server ───
     const server = http.createServer(app);
     wss = new WebSocketServer({ server });

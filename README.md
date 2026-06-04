@@ -179,134 +179,12 @@ It operates across **five interconnected platforms**:
 
 ## 🏗️ Architecture
 
-```
-┌─────────────────────┐     ┌──────────────────────┐     ┌─────────────────────┐
-│  Chrome Extension    │     │   Express + WS        │     │   React Web App     │
-│  ┌───────────────┐  │     │   (port 39871)        │     │   (Vite port 5174)  │
-│  │ KNN Classifier │  │────▶│                      │◀────│                     │
-│  │ Naive Bayes    │  │HTTP │  ┌────────────────┐  │ WS  │  Dashboard          │
-│  │ TF-IDF Engine  │  │     │  │ Focus Scorer   │  │     │  Session Timer      │
-│  │ Readability.js │  │     │  │ Session Manager│  │     │  Analytics          │
-│  └───────────────┘  │     │  │ AI (Groq/Gemini│) │     │  Focus Rooms        │
-│  Content Analysis    │     │  │ Email Service  │  │     │  Eisenhower Matrix  │
-│  Distraction Overlay │     │  │ Scraper        │  │     │  PiP Timer          │
-└─────────────────────┘     │  └────────────────┘  │     └─────────────────────┘
-                            │                      │
-┌─────────────────────┐     │                      │     ┌─────────────────────┐
-│  System Watcher      │────▶│                      │     │  Electron Shell     │
-│  (PowerShell)        │     │                      │     │  (optional)         │
-│  Active window       │     └──────────┬───────────┘     │  preload.js IPC     │
-│  detection           │                │                 └─────────────────────┘
-└─────────────────────┘                │ WS Bridge
-                            ┌──────────▼───────────┐
-                            │  Django + Channels    │
-                            │  (port 8000)          │
-                            │  Mobile PWA           │◀──── 📱 Phone (QR scan)
-                            └──────────┬───────────┘
-                                       │
-                            ┌──────────▼───────────┐
-                            │  Supabase (Cloud)     │
-                            │  PostgreSQL + Auth    │
-                            │  Row Level Security   │
-                            └──────────────────────┘
-```
+![MindForge Architecture](images/Archi.png)
 
 ---
 
-## 📁 Project Structure
 
-```
-Mindforge/
-├── main.js                  # Electron entry point (desktop mode)
-├── webServer.js             # Standalone web server entry (web mode)
-├── preload.js               # Electron preload script (IPC bridge)
-├── package.json             # Root dependencies & scripts
-├── .env                     # Environment variables (gitignored)
-├── seed.js                  # Insert 7 days of demo data
-├── migrate.js               # Add user_id column to existing tables
-├── migrate-email.js         # Create email_reports table
-├── current.sql              # Current schema snapshot
-├── supabase_schema.sql      # Full schema with RLS policies
-│
-├── core/                    # Backend logic
-│   ├── server.js            # Express + WebSocket server (all REST endpoints)
-│   ├── db.js                # Supabase CRUD operations
-│   ├── session.js           # In-memory session state manager
-│   ├── scorer.js            # Real-time focus score engine (0-100)
-│   ├── watcher.js           # System app monitor (PowerShell Win32 APIs)
-│   ├── auth.js              # Supabase auth with file-based sessions
-│   ├── djangoHandler.js     # Django child process manager
-│   ├── emailService.js      # Gmail SMTP daily report builder
-│   ├── emailScheduler.js    # Cron: 6 PM IST daily email trigger
-│   └── scraper.js           # Dev.to article scraper for reading habits
-│
-├── renderer/                # React frontend (Vite)
-│   ├── package.json         # Frontend dependencies
-│   ├── vite.config.js       # Proxy /api → localhost:39871
-│   └── src/
-│       ├── App.jsx          # Routes: /, /session, /pomodoro, /habits, etc.
-│       ├── AuthContext.jsx  # Supabase auth provider
-│       ├── api.js           # REST + WebSocket API layer
-│       ├── supabaseClient.js
-│       ├── components/
-│       │   ├── Dashboard.jsx          # Overview with stats cards & charts
-│       │   ├── Session.jsx            # Focus session UI & controls
-│       │   ├── Analytics.jsx          # Deep analytics & visualizations
-│       │   ├── FocusRoom.jsx          # Collaborative study rooms
-│       │   ├── EisenhowerMatrix.jsx   # AI task management
-│       │   ├── DailyHabits.jsx        # Reading, meditation, streaks
-│       │   ├── FocusPiP.jsx           # PiP floating timer
-│       │   ├── TagsManager.jsx        # Subject tags with streaks
-│       │   ├── EmailHistory.jsx       # Sent report history
-│       │   ├── PomodoroTimer.jsx      # Pomodoro technique timer
-│       │   ├── FocusOverlay.jsx       # Fullscreen distraction warning
-│       │   ├── AmbientPlayer.jsx      # Background rain sounds
-│       │   ├── BlocklistManager.jsx   # Self-declared distraction sites
-│       │   ├── Heatmap.jsx            # GitHub-style contribution graph
-│       │   ├── DeepWorkRamp.jsx       # Progressive focus targets
-│       │   ├── FocusDebt.jsx          # Yesterday's missed focus
-│       │   ├── DistractionShield.jsx  # Distraction alert system
-│       │   ├── DailySummary.jsx       # Today's summary card
-│       │   ├── LiveScore.jsx          # Real-time focus score display
-│       │   ├── Navbar.jsx             # Navigation bar
-│       │   └── AuthPage.jsx           # Login / signup page
-│       └── hooks/
-│           ├── useVisibilityTracker.js  # Page Visibility API
-│           └── useTypewriter.js         # Typewriter text animation
-│
-├── extension/               # Chrome Extension (Manifest V3)
-│   ├── manifest.json        # v3.0.0 — tabs, storage, scripting, notifications
-│   ├── background.js        # Service worker
-│   ├── content.js           # Content script (injected on all pages)
-│   ├── extractor.js         # DOM feature extraction
-│   ├── classifier.js        # Multi-model classifier orchestrator
-│   ├── tracker.js           # Tab tracking & time analytics
-│   ├── storage.js           # Chrome storage abstraction
-│   ├── domainTiers.js       # Hardcoded domain categories
-│   ├── ml/
-│   │   ├── featureExtractor.js  # TF-IDF + 10 meta-features
-│   │   ├── knnClassifier.js     # KNN with cosine similarity
-│   │   ├── naiveBayes.js        # Multinomial NB (Laplace smoothing)
-│   │   └── trainingData.js      # Curated training dataset
-│   ├── popup/               # Extension popup UI
-│   ├── overlay/             # Injected distraction overlay
-│   └── libs/
-│       └── Readability.js   # Mozilla's article extractor
-│
-├── mindy/                   # Mobile PWA
-│   └── PWA 1/PWA2/          # Django project
-│       ├── manage.py
-│       ├── requirements.txt # Django, Channels, Daphne, Redis
-│       ├── core/            # Django app
-│       ├── dashboard/       # Dashboard views
-│       ├── focustrack/      # Focus tracking
-│       ├── pwa/             # PWA configuration
-│       └── staticfiles/
-│
-└── images/                  # Screenshots & media for README
-```
 
----
 
 ## 🚀 Getting Started
 
@@ -504,41 +382,29 @@ Page Load → Readability.js extracts text
 
 ## 📸 Screenshots
 
-<!-- Add your screenshots to the images/ folder and uncomment the relevant lines -->
-
-<!-- 
 ### Dashboard
-![Dashboard](images/dashboard.png)
+![Dashboard](images/dashboard.jpeg)
 
-### Focus Session
-![Focus Session](images/session.png)
+### Chrome Extension Popup
+![Extension Popup](images/extension-popup.jpeg)
 
-### Analytics
-![Analytics](images/analytics.png)
+### Focus Session — Mobile QR Connection
+![Session QR](images/session-qr.jpeg)
 
-### Chrome Extension
-![Extension Popup](images/extension.png)
-
-### Focus Room
-![Focus Room](images/focus-room.png)
-
-### Eisenhower Matrix
-![Eisenhower Matrix](images/matrix.png)
+### Pomodoro Timer
+![Pomodoro Timer](images/pomodoro.jpeg)
 
 ### Daily Habits
-![Daily Habits](images/habits.png)
+![Daily Habits](images/daily-habits.jpeg)
 
-### PiP Timer
-![PiP Timer](images/pip-timer.png)
+### Analytics
+![Analytics](images/analytics.jpeg)
 
-### Mobile PWA
-![Mobile PWA](images/mobile.png)
+### Eisenhower Matrix
+![Eisenhower Matrix](images/eisenhower-matrix.jpeg)
 
-### Daily Email Report
-![Email Report](images/email-report.png)
--->
-
-> 📌 **Add your screenshots** to the `images/` folder and uncomment the lines above to display them.
+### Daily Email Reports
+![Email Reports](images/email-reports.jpeg)
 
 ---
 
@@ -618,33 +484,4 @@ npm run dev
 
 ---
 
-## 🤝 Contributing
 
-Contributions are welcome! Here's how to get started:
-
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
-3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
-4. **Push** to the branch (`git push origin feature/amazing-feature`)
-5. **Open** a Pull Request
-
-### Development Tips
-- Backend server auto-restarts with `nodemon` (if installed)
-- Frontend hot-reloads with Vite HMR
-- Extension changes require manual reload from `chrome://extensions/`
-
----
-
-## 📄 License
-
-This project is licensed under the ISC License — see the [package.json](package.json) for details.
-
----
-
-<div align="center">
-
-**Built with ❤️ for focused minds everywhere**
-
-*MindForge — Because your attention is your superpower.*
-
-</div>

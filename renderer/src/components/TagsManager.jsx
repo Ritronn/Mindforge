@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { tagsApi } from '../api';
 
 const CARD = {
-  background: '#161616',
+  background: '#FFFFFF',
   borderRadius: '16px',
   padding: '24px',
-  border: '1px solid rgba(255,255,255,0.07)',
+  border: '1px solid rgba(0,0,0,0.08)',
 };
 
 const COLORS = [
@@ -84,7 +84,7 @@ export default function TagsManager() {
     }
 
     return (
-      <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '20px', padding: '12px', background: '#0a0a0a', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.03)' }}>
+      <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '20px', padding: '12px', background: '#F0EFEB', borderRadius: '12px', border: '1px solid rgba(0,0,0,0.06)' }}>
         {days.map((d, i) => {
           let opacity = 0.15;
           const pct = d.logged / (tag?.target_minutes || 60);
@@ -100,7 +100,7 @@ export default function TagsManager() {
               style={{
                 width: '14px', height: '14px',
                 borderRadius: '3px',
-                background: d.logged > 0 ? tag.color : '#1f1f1f',
+                background: d.logged > 0 ? tag.color : '#E8E7E3',
                 opacity: d.logged > 0 ? opacity : 1,
                 boxShadow: pct >= 1.0 ? `0 0 6px ${tag.color}40` : 'none'
               }}
@@ -114,7 +114,7 @@ export default function TagsManager() {
   return (
     <div style={{ padding: '60px 48px', width: '100%', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '40px' }}>
-        <h1 style={{ color: '#ffffff', fontSize: '36px', fontWeight: 700, letterSpacing: '-0.5px', margin: '0 0 8px 0' }}>Subject Tags</h1>
+        <h1 style={{ color: '#0A0A0A', fontSize: '36px', fontWeight: 700, letterSpacing: '-0.5px', margin: '0 0 8px 0' }}>Subject Tags</h1>
         <p style={{ color: '#6b7280', fontSize: '15px' }}>Track specific subjects, set goals, and build unbreakable streaks.</p>
       </div>
 
@@ -122,27 +122,27 @@ export default function TagsManager() {
         
         {/* Create Form */}
         <div style={{ ...CARD }}>
-          <h3 style={{ color: '#ffffff', fontSize: '18px', fontWeight: 600, marginBottom: '20px' }}>Create New Tag</h3>
+          <h3 style={{ color: '#0A0A0A', fontSize: '18px', fontWeight: 600, marginBottom: '20px' }}>Create New Tag</h3>
           <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             
             <div>
-              <label style={{ display: 'block', color: '#9ca3af', fontSize: '13px', marginBottom: '6px' }}>Tag Name (e.g., DSA, Math)</label>
+              <label style={{ display: 'block', color: '#6B6B65', fontSize: '13px', marginBottom: '6px' }}>Tag Name (e.g., DSA, Math)</label>
               <input 
                 value={name} onChange={e => setName(e.target.value)}
                 placeholder="Subject name"
                 required
-                style={{ width: '100%', padding: '10px 14px', background: '#0a0a0a', border: '1px solid #333', borderRadius: '8px', color: '#fff', fontSize: '15px', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '10px 14px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '8px', color: '#0A0A0A', fontSize: '15px', boxSizing: 'border-box' }}
               />
             </div>
 
             <div>
-              <label style={{ display: 'block', color: '#9ca3af', fontSize: '13px', marginBottom: '8px' }}>Color</label>
+              <label style={{ display: 'block', color: '#6B6B65', fontSize: '13px', marginBottom: '8px' }}>Color</label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {COLORS.map(c => (
                   <div 
                     key={c}
                     onClick={() => setColor(c)}
-                    style={{ width: '28px', height: '28px', borderRadius: '50%', background: c, cursor: 'pointer', border: color === c ? '2px solid #fff' : '2px solid transparent' }}
+                    style={{ width: '28px', height: '28px', borderRadius: '50%', background: c, cursor: 'pointer', border: color === c ? '2px solid #0A0A0A' : '2px solid transparent' }}
                   />
                 ))}
               </div>
@@ -150,22 +150,22 @@ export default function TagsManager() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
-                <label style={{ display: 'block', color: '#9ca3af', fontSize: '13px', marginBottom: '6px' }}>Target Time</label>
-                <div style={{ display: 'flex', alignItems: 'center', background: '#0a0a0a', border: '1px solid #333', borderRadius: '8px', paddingRight: '12px' }}>
+                <label style={{ display: 'block', color: '#6B6B65', fontSize: '13px', marginBottom: '6px' }}>Target Time</label>
+                <div style={{ display: 'flex', alignItems: 'center', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '8px', paddingRight: '12px' }}>
                   <input 
                     type="number" value={targetMinutes} onChange={e => setTargetMinutes(parseInt(e.target.value))}
                     min="1" required
-                    style={{ width: '100%', padding: '10px 14px', background: 'transparent', border: 'none', color: '#fff', fontSize: '15px', outline: 'none' }}
+                    style={{ width: '100%', padding: '10px 14px', background: 'transparent', border: 'none', color: '#0A0A0A', fontSize: '15px', outline: 'none' }}
                   />
                   <span style={{ color: '#6b7280', fontSize: '13px' }}>min</span>
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', color: '#9ca3af', fontSize: '13px', marginBottom: '6px' }}>Frequency</label>
+                <label style={{ display: 'block', color: '#6B6B65', fontSize: '13px', marginBottom: '6px' }}>Frequency</label>
                 <select 
                   value={targetType} onChange={e => setTargetType(e.target.value)}
-                  style={{ width: '100%', padding: '10px 14px', background: '#0a0a0a', border: '1px solid #333', borderRadius: '8px', color: '#fff', fontSize: '15px', boxSizing: 'border-box', appearance: 'none' }}
+                  style={{ width: '100%', padding: '10px 14px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '8px', color: '#0A0A0A', fontSize: '15px', boxSizing: 'border-box', appearance: 'none' }}
                 >
                   <option value="daily">Daily</option>
                   <option value="weekly">Weekly</option>
@@ -195,8 +195,8 @@ export default function TagsManager() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: tag.color }} />
-                    <h3 style={{ color: '#ffffff', fontSize: '20px', fontWeight: 600, margin: 0 }}>{tag.name}</h3>
-                    <span style={{ fontSize: '12px', background: '#2d2d2d', color: '#9ca3af', padding: '2px 8px', borderRadius: '12px' }}>
+                    <h3 style={{ color: '#0A0A0A', fontSize: '20px', fontWeight: 600, margin: 0 }}>{tag.name}</h3>
+                    <span style={{ fontSize: '12px', background: '#F0EFEB', color: '#6B6B65', padding: '2px 8px', borderRadius: '12px' }}>
                       {tag.target_minutes}m {tag.target_type}
                     </span>
                   </div>
@@ -208,16 +208,16 @@ export default function TagsManager() {
                      <div style={{ display: 'flex', flexDirection: 'column', width: '200px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                           <span style={{ fontSize: '11px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{tag.target_type === 'daily' ? 'Today' : 'This Week'}</span>
-                          <span style={{ fontSize: '12px', color: '#fff', fontWeight: 600 }}>{tag.logged_minutes || 0} / {tag.target_minutes}m</span>
+                          <span style={{ fontSize: '12px', color: '#0A0A0A', fontWeight: 600 }}>{tag.logged_minutes || 0} / {tag.target_minutes}m</span>
                         </div>
-                        <div style={{ height: '6px', background: '#000', borderRadius: '4px', overflow: 'hidden' }}>
+                        <div style={{ height: '6px', background: '#F0EFEB', borderRadius: '4px', overflow: 'hidden' }}>
                           <div style={{ width: `${Math.min(100, Math.round(((tag.logged_minutes || 0) / tag.target_minutes) * 100))}%`, height: '100%', background: tag.color, borderRadius: '4px' }} />
                         </div>
                      </div>
 
                      {/* Only display streak if user has successfully started one */}
                      {tag.current_streak > 0 && (
-                       <div style={{ display: 'flex', gap: '16px', textAlign: 'right', borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '24px' }}>
+                       <div style={{ display: 'flex', gap: '16px', textAlign: 'right', borderLeft: '1px solid rgba(0,0,0,0.08)', paddingLeft: '24px' }}>
                          <div>
                            <div style={{ color: '#9ca3af', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '1px' }}>Current Streak</div>
                            <div style={{ color: '#f97316', fontSize: '20px', fontWeight: 700 }}>
@@ -226,7 +226,7 @@ export default function TagsManager() {
                          </div>
                          <div>
                            <div style={{ color: '#9ca3af', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '1px' }}>Longest</div>
-                           <div style={{ color: '#fff', fontSize: '20px', fontWeight: 700 }}>{tag.longest_streak}</div>
+                           <div style={{ color: '#0A0A0A', fontSize: '20px', fontWeight: 700 }}>{tag.longest_streak}</div>
                          </div>
                        </div>
                      )}

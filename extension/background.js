@@ -360,7 +360,12 @@ async function broadcastToAllTabs(message) {
 async function classifyTab(tabId, url, title) {
   console.log(`[MindForge] classifyTab called — tab:${tabId} url:${url}`);
 
-  if (!url || url.startsWith('chrome://') || url.startsWith('chrome-extension://') || url.startsWith('about:')) {
+  let hostname = '';
+  try { hostname = new URL(url).hostname; } catch {}
+
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.');
+
+  if (!url || url.startsWith('chrome://') || url.startsWith('chrome-extension://') || url.startsWith('about:') || isLocalHost) {
     console.log('[MindForge] Skipping — internal URL');
     return;
   }
@@ -382,9 +387,7 @@ async function classifyTab(tabId, url, title) {
     return;
   }
 
-  // Build extracted content
-  let hostname = '';
-  try { hostname = new URL(url).hostname; } catch {}
+  // Hostname is already parsed at the top of the function
 
   // Track tab activation
   trackerTabActivated(tabId, url, hostname);

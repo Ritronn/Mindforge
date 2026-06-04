@@ -127,7 +127,7 @@ export default function DailyHabits() {
   const COMPLETE_UNTIL = Math.min(streakCount, STREAK_COUNT);
 
   return (
-    <div style={{ width: '100%', background: '#000000', padding: '40px 48px', boxSizing: 'border-box', minHeight: 'calc(100vh - 60px)', overflowY: 'auto', position: 'relative' }}>
+    <div style={{ width: '100%', background: '#F5F4F0', padding: '40px 48px', boxSizing: 'border-box', minHeight: 'calc(100vh - 60px)', overflowY: 'auto', position: 'relative' }}>
       <style>{animations}</style>
       
       {/* FLOAT ANIMATION */}
@@ -150,13 +150,13 @@ export default function DailyHabits() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '40px' }}>
 
         {/* CARD 1 — 5-min Read */}
-        <div style={{ background: '#111111', borderRadius: '16px', padding: '24px', border: '1px solid rgba(255,255,255,0.08)', minHeight: '380px', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: '16px', padding: '24px', border: '1px solid rgba(0,0,0,0.08)', minHeight: '380px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-              <div style={{ width: '36px', height: '36px', background: '#1a1a2e', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>📖</div>
+              <div style={{ width: '36px', height: '36px', background: '#F0EFEB', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>📖</div>
               <div>
-                <div style={{ color: '#ffffff', fontSize: '18px', fontWeight: 600 }}>5-min Read</div>
-                <div style={{ color: '#6b7280', fontSize: '14px', marginTop: '2px' }}>Personalized: {scraperTopic}</div>
+                <div style={{ color: '#0A0A0A', fontSize: '18px', fontWeight: 600 }}>5-min Read</div>
+                <div style={{ color: '#6B6B65', fontSize: '14px', marginTop: '2px' }}>Personalized: {scraperTopic}</div>
               </div>
             </div>
             {/* Read Timer Display */}
@@ -180,20 +180,20 @@ export default function DailyHabits() {
                     if (item.link) window.open(item.link, '_blank');
                   }}
                   style={{ 
-                    background: 'rgba(255,255,255,0.03)', 
-                    border: '1px solid rgba(255,255,255,0.05)', 
+                    background: 'rgba(0,0,0,0.03)', 
+                    border: '1px solid rgba(0,0,0,0.06)', 
                     borderRadius: '10px', 
                     padding: '12px',
                     cursor: 'pointer',
                     transition: 'all 0.2s ease'
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; e.currentTarget.style.borderColor = 'rgba(99,102,241,0.3)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'; }}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.05)'; e.currentTarget.style.borderColor = 'rgba(99,102,241,0.3)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.03)'; e.currentTarget.style.borderColor = 'rgba(0,0,0,0.06)'; }}
                 >
-                  <div style={{ color: '#ffffff', fontSize: '14px', fontWeight: 600, marginBottom: '4px', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  <div style={{ color: '#0A0A0A', fontSize: '14px', fontWeight: 600, marginBottom: '4px', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {item.title || 'Untitled Article'}
                   </div>
-                  <div style={{ color: '#9ca3af', fontSize: '12px', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  <div style={{ color: '#6B6B65', fontSize: '12px', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {item.description || item.snippet || 'Click to read this insightful piece on modern technology and research.'}
                   </div>
                 </div>
@@ -225,9 +225,9 @@ export default function DailyHabits() {
                 toggleHabit('read_done', 'read');
               }}
               style={{ 
-                background: readDone ? '#1a1a1a' : 'transparent', 
-                color: readDone ? '#6b7280' : '#ffffff', 
-                border: readDone ? '1px solid #374151' : '1px solid #6366f1',
+                background: readDone ? '#F0EFEB' : 'transparent', 
+                color: readDone ? '#6B6B65' : '#0A0A0A', 
+                border: readDone ? '1px solid rgba(0,0,0,0.08)' : '1px solid #6366f1',
                 borderRadius: '8px', padding: '12px', width: readDone ? '100%' : 'auto', fontSize: '14px', fontWeight: 600, cursor: 'pointer' 
               }}
             >
@@ -237,10 +237,10 @@ export default function DailyHabits() {
         </div>
 
         {/* CARD 2 — Guided breathing */}
-        <div style={{ background: '#111111', borderRadius: '16px', padding: '24px', border: '1px solid rgba(255,255,255,0.08)', minHeight: '220px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: '16px', padding: '24px', border: '1px solid rgba(0,0,0,0.08)', minHeight: '220px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', width: '100%', marginBottom: '12px' }}>
-            <div style={{ width: '36px', height: '36px', background: '#1a1a2e', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>🔔</div>
-            <div style={{ color: '#ffffff', fontSize: '18px', fontWeight: 600 }}>Guided breathing exercise</div>
+            <div style={{ width: '36px', height: '36px', background: '#F0EFEB', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>🔔</div>
+            <div style={{ color: '#0A0A0A', fontSize: '18px', fontWeight: 600 }}>Guided breathing exercise</div>
           </div>
 
           {/* Circular timer */}
@@ -248,7 +248,7 @@ export default function DailyHabits() {
             {breathingRunning && (
               <div style={{ position: 'absolute', inset: -6, borderRadius: '50%', border: '2px solid #6366f1', borderTopColor: 'transparent', animation: 'pop 4s ease-in-out infinite' }} />
             )}
-            <span style={{ fontSize: '28px', fontWeight: 700, color: '#ffffff' }}>{meditationDone ? '✓' : breathDisplay}</span>
+            <span style={{ fontSize: '28px', fontWeight: 700, color: '#0A0A0A' }}>{meditationDone ? '✓' : breathDisplay}</span>
           </div>
 
           <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
@@ -267,9 +267,9 @@ export default function DailyHabits() {
                 toggleHabit('meditation_done', 'meditation');
               }}
               style={{ 
-                background: meditationDone ? '#1a1a1a' : 'transparent', 
-                color: meditationDone ? '#6b7280' : '#ffffff', 
-                border: meditationDone ? '1px solid #374151' : '1px solid #6366f1',
+                background: meditationDone ? '#F0EFEB' : 'transparent', 
+                color: meditationDone ? '#6B6B65' : '#0A0A0A', 
+                border: meditationDone ? '1px solid rgba(0,0,0,0.08)' : '1px solid #6366f1',
                 borderRadius: '8px', padding: '12px', width: meditationDone ? '100%' : 'auto', fontSize: '14px', fontWeight: 600, cursor: 'pointer' 
               }}
             >
@@ -279,11 +279,11 @@ export default function DailyHabits() {
         </div>
 
         {/* CARD 3 — Session */}
-        <div style={{ background: '#111111', borderRadius: '16px', padding: '24px', border: '1px solid rgba(255,255,255,0.08)', minHeight: '220px', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: '16px', padding: '24px', border: '1px solid rgba(0,0,0,0.08)', minHeight: '220px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '8px' }}>
             <div style={{ width: '36px', height: '36px', background: 'linear-gradient(135deg, #ec4899, #8b5cf6)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>🎯</div>
             <div>
-              <div style={{ color: '#ffffff', fontSize: '18px', fontWeight: 600 }}>Session</div>
+              <div style={{ color: '#0A0A0A', fontSize: '18px', fontWeight: 600 }}>Session</div>
               <div style={{ color: '#6b7280', fontSize: '14px', marginTop: '4px' }}>30+ min with avg score ≥ 70</div>
             </div>
           </div>
@@ -302,14 +302,14 @@ export default function DailyHabits() {
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ color: '#ffffff', fontSize: '18px', fontWeight: 500 }}>Habit Streak (Last 30 Days)</span>
+            <span style={{ color: '#0A0A0A', fontSize: '18px', fontWeight: 500 }}>Habit Streak (Last 30 Days)</span>
             {streakCount > 0 && (
               <span style={{ color: '#ff4500', fontSize: '20px', animation: 'pop 1s infinite' }}>🔥 {streakCount}</span>
             )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', fontSize: '12px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '14px', height: '14px', borderRadius: '3px', border: '1px solid #374151', background: 'transparent' }}></div>
+              <div style={{ width: '14px', height: '14px', borderRadius: '3px', border: '1px solid rgba(0,0,0,0.12)', background: 'transparent' }}></div>
               INCOMPLETE
             </div>
             <span>|</span>
@@ -329,7 +329,7 @@ export default function DailyHabits() {
               <div key={i} style={{
                 width: '28px', height: '28px', borderRadius: '6px', flexShrink: 0,
                 background: isComplete ? '#6366f1' : 'transparent',
-                border: isComplete ? 'none' : '1px solid #374151',
+                border: isComplete ? 'none' : '1px solid rgba(0,0,0,0.12)',
                 animation: isComplete && i === COMPLETE_UNTIL - 1 ? 'glow 2s infinite ease-in-out' : 'none',
                 transition: 'all 0.5s ease'
               }} />

@@ -52,11 +52,11 @@ const CheckIcon = () => (
 const INPUT_STYLE = {
   width: '100%',
   height: '44px',
-  background: 'transparent',
-  border: '1px solid rgba(255,255,255,0.12)',
+  background: '#F0EFEB',
+  border: '1px solid rgba(0, 0, 0, 0.08)',
   borderRadius: '10px',
   padding: '0 16px',
-  color: '#ffffff',
+  color: '#0A0A0A',
   fontSize: '15px',
   outline: 'none',
   boxSizing: 'border-box',
@@ -79,10 +79,10 @@ const BTN_PRIMARY = {
 const BTN_PRIMARY_DISABLED = { ...BTN_PRIMARY, opacity: 0.4, cursor: 'not-allowed' };
 
 const CARD_STYLE = {
-  background: '#111418',
+  background: '#FFFFFF',
   borderRadius: '16px',
   padding: '28px 32px 32px',
-  border: '1px solid rgba(255,255,255,0.07)',
+  border: '1px solid rgba(0, 0, 0, 0.08)',
   width: '340px',
 };
 
@@ -99,8 +99,8 @@ function MemberCard({ member, isYou, onReact }) {
 
   return (
     <div style={{
-      background: '#111418',
-      border: '1px solid rgba(255,255,255,0.07)',
+      background: '#FFFFFF',
+      border: '1px solid rgba(0, 0, 0, 0.08)',
       borderRadius: '12px',
       padding: '14px 20px',
       display: 'flex',
@@ -126,23 +126,23 @@ function MemberCard({ member, isYou, onReact }) {
         <div style={{ position: 'relative' }}>
           <div style={{
             width: '36px', height: '36px', borderRadius: '50%',
-            background: '#222', border: '1px solid rgba(255,255,255,0.1)',
+            background: '#F0EFEB', border: '1px solid rgba(0, 0, 0, 0.08)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#fff', fontWeight: 700, fontSize: '14px',
+            color: '#0A0A0A', fontWeight: 700, fontSize: '14px',
           }}>
             {member.display_name?.[0]?.toUpperCase() || '?'}
           </div>
           <div style={{
             position: 'absolute', bottom: '-2px', right: '-2px',
             width: '10px', height: '10px', borderRadius: '50%',
-            background: statusInfo.dot, border: '2px solid #111418',
+            background: statusInfo.dot, border: '2px solid #FFFFFF',
           }} />
         </div>
 
         <div>
-          <div style={{ color: '#fff', fontSize: '14px', fontWeight: 600 }}>
+          <div style={{ color: '#0A0A0A', fontSize: '14px', fontWeight: 600 }}>
             {member.display_name}
-            {isYou && <span style={{ color: '#6b7280', fontSize: '11px', marginLeft: '6px' }}>(You)</span>}
+            {isYou && <span style={{ color: '#6B6B65', fontSize: '11px', marginLeft: '6px' }}>(You)</span>}
           </div>
           <div style={{ color: statusInfo.color, fontSize: '12px', marginTop: '2px' }}>
             {statusInfo.emoji} {statusInfo.label}
@@ -168,7 +168,7 @@ function MemberCard({ member, isYou, onReact }) {
                   alignItems: 'center', justifyContent: 'center',
                   transition: 'background 0.15s, border-color 0.15s',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#1e1e1e'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#F0EFEB'; e.currentTarget.style.borderColor = 'rgba(0, 0, 0, 0.08)'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'transparent'; }}
               >
                 {emoji}
@@ -206,10 +206,10 @@ function InviteModal({ roomCode, roomName, onClose }) {
         style={{ ...CARD_STYLE, width: '380px' }}
         onClick={e => e.stopPropagation()}
       >
-        <h3 style={{ color: '#fff', fontSize: '16px', fontWeight: 600, margin: '0 0 4px 0' }}>
+        <h3 style={{ color: '#0A0A0A', fontSize: '16px', fontWeight: 600, margin: '0 0 4px 0' }}>
           Invite via Email
         </h3>
-        <p style={{ color: '#6b7280', fontSize: '13px', margin: '0 0 20px 0' }}>
+        <p style={{ color: '#6B6B65', fontSize: '13px', margin: '0 0 20px 0' }}>
           Send the room code to a friend's email
         </p>
 
@@ -242,7 +242,7 @@ function InviteModal({ roomCode, roomName, onClose }) {
           onClick={onClose}
           style={{
             marginTop: '12px', width: '100%', background: 'transparent',
-            border: 'none', color: '#6b7280', fontSize: '13px', cursor: 'pointer', padding: '6px',
+            border: 'none', color: '#6B6B65', fontSize: '13px', cursor: 'pointer', padding: '6px',
           }}
         >
           Cancel
@@ -370,12 +370,12 @@ export default function FocusRoom() {
   if (!inRoom) {
     return (
       <div style={{
-        width: '100%', minHeight: 'calc(100vh - 60px)', background: '#000000',
+        width: '100%', minHeight: 'calc(100vh - 60px)', background: 'var(--bg-page)',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}>
-        <h1 style={{ color: '#ffffff', fontSize: '36px', fontWeight: 500, margin: '0 0 56px 0', letterSpacing: '-0.5px' }}>
-          Focus <span style={{ color: '#9ca3af', fontWeight: 300 }}>Room</span>
+        <h1 style={{ color: '#0A0A0A', fontSize: '36px', fontWeight: 500, margin: '0 0 56px 0', letterSpacing: '-0.5px' }}>
+          Focus <span style={{ color: '#6B6B65', fontWeight: 300 }}>Room</span>
         </h1>
 
         {/* Error (File 1) */}
@@ -394,7 +394,7 @@ export default function FocusRoom() {
 
           {/* LEFT: Name + Room Name + Create */}
           <div style={CARD_STYLE}>
-            <div style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6b7280', marginBottom: '16px', fontWeight: 600 }}>
+            <div style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6B6B65', marginBottom: '16px', fontWeight: 600 }}>
               YOUR NAME
             </div>
             <input
@@ -404,7 +404,7 @@ export default function FocusRoom() {
               placeholder="Enter your name"
               style={INPUT_STYLE}
             />
-            <div style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6b7280', margin: '16px 0 10px', fontWeight: 600 }}>
+            <div style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6B6B65', margin: '16px 0 10px', fontWeight: 600 }}>
               ROOM NAME
             </div>
             <input
@@ -426,12 +426,12 @@ export default function FocusRoom() {
 
           {/* OR divider */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '60px', flexShrink: 0 }}>
-            <span style={{ color: '#6b7280', fontSize: '13px', fontWeight: 500 }}>OR</span>
+            <span style={{ color: '#6B6B65', fontSize: '13px', fontWeight: 500 }}>OR</span>
           </div>
 
           {/* RIGHT: Room Code + Join */}
           <div style={CARD_STYLE}>
-            <div style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6b7280', marginBottom: '16px', fontWeight: 600 }}>
+            <div style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6B6B65', marginBottom: '16px', fontWeight: 600 }}>
               ROOM CODE
             </div>
             <input
@@ -461,7 +461,7 @@ export default function FocusRoom() {
 
   return (
     <div style={{
-      width: '100%', minHeight: 'calc(100vh - 60px)', background: '#000000',
+      width: '100%', minHeight: 'calc(100vh - 60px)', background: 'var(--bg-page)',
       padding: '48px', boxSizing: 'border-box',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       overflowY: 'auto',
@@ -469,16 +469,16 @@ export default function FocusRoom() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '32px' }}>
         <div>
-          <h2 style={{ color: '#ffffff', fontSize: '24px', fontWeight: 700, margin: '0 0 4px 0' }}>{roomName}</h2>
+          <h2 style={{ color: '#0A0A0A', fontSize: '24px', fontWeight: 700, margin: '0 0 4px 0' }}>{roomName}</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{
-              background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '6px', padding: '2px 10px', color: '#ffffff',
+              background: '#FFFFFF', border: '1px solid rgba(0, 0, 0, 0.08)',
+              borderRadius: '6px', padding: '2px 10px', color: '#0A0A0A',
               fontSize: '13px', fontFamily: 'monospace', letterSpacing: '3px',
             }}>
               {roomCode}
             </span>
-            <span style={{ color: '#6b7280', fontSize: '13px' }}>
+            <span style={{ color: '#6B6B65', fontSize: '13px' }}>
               {members.length} Member{members.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -486,7 +486,7 @@ export default function FocusRoom() {
         <button
           onClick={leaveRoom}
           style={{
-            background: '#1a1a1a', color: '#9ca3af', border: '1px solid rgba(255,255,255,0.08)',
+            background: '#FFFFFF', color: '#0A0A0A', border: '1px solid rgba(0, 0, 0, 0.08)',
             borderRadius: '8px', padding: '8px 16px', fontSize: '13px', cursor: 'pointer',
           }}
         >
@@ -496,7 +496,7 @@ export default function FocusRoom() {
 
       {/* Share Bar (File 1 logic, File 2 aesthetic) */}
       <div style={{ ...CARD_STYLE, width: '100%', maxWidth: '600px', marginBottom: '28px', padding: '16px 20px' }}>
-        <p style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, margin: '0 0 12px 0' }}>
+        <p style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase', color: '#6B6B65', fontWeight: 600, margin: '0 0 12px 0' }}>
           Share This Room
         </p>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -512,9 +512,9 @@ export default function FocusRoom() {
                 display: 'flex', alignItems: 'center', gap: '6px',
                 padding: '7px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 500,
                 cursor: 'pointer', transition: 'all 0.15s',
-                background: copied ? 'rgba(34,197,94,0.1)' : '#1a1a1a',
-                border: `1px solid ${copied ? 'rgba(34,197,94,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                color: copied ? '#22c55e' : '#d1d5db',
+                background: copied ? 'rgba(34,197,94,0.1)' : '#F0EFEB',
+                border: `1px solid ${copied ? 'rgba(34,197,94,0.3)' : 'rgba(0, 0, 0, 0.08)'}`,
+                color: copied ? '#22c55e' : '#0A0A0A',
               }}
             >
               {icon} {label}
@@ -524,7 +524,7 @@ export default function FocusRoom() {
       </div>
 
       {/* Members list */}
-      <h3 style={{ color: '#ffffff', fontSize: '14px', fontWeight: 600, margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <h3 style={{ color: '#0A0A0A', fontSize: '14px', fontWeight: 600, margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
           <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -542,7 +542,7 @@ export default function FocusRoom() {
         ))}
         {members.length === 0 && (
           <div style={{ ...CARD_STYLE, textAlign: 'center', padding: '32px' }}>
-            <p style={{ color: '#6b7280', fontSize: '14px', margin: 0 }}>
+            <p style={{ color: '#6B6B65', fontSize: '14px', margin: 0 }}>
               No members yet. Share the room code to invite friends!
             </p>
           </div>
@@ -552,7 +552,7 @@ export default function FocusRoom() {
       {/* Leaderboard (File 1 logic, File 2 aesthetic) */}
       {members.length > 1 && (
         <div style={{ marginTop: '40px', maxWidth: '600px' }}>
-          <h3 style={{ color: '#ffffff', fontSize: '14px', fontWeight: 600, margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h3 style={{ color: '#0A0A0A', fontSize: '14px', fontWeight: 600, margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
@@ -573,19 +573,19 @@ export default function FocusRoom() {
                     style={{
                       display: 'flex', alignItems: 'center', gap: '12px',
                       padding: '12px 20px',
-                      borderTop: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none',
-                      background: isYou ? 'rgba(255,255,255,0.02)' : 'transparent',
+                      borderTop: i > 0 ? '1px solid rgba(0, 0, 0, 0.08)' : 'none',
+                      background: isYou ? 'rgba(0,0,0,0.02)' : 'transparent',
                     }}
                   >
                     <span style={{ fontSize: '16px', width: '28px', textAlign: 'center', flexShrink: 0 }}>{medal}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '120px', flexShrink: 0 }}>
                       <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: statusInfo.dot, flexShrink: 0 }} />
-                      <span style={{ color: isYou ? '#818cf8' : '#ffffff', fontSize: '14px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ color: isYou ? '#818cf8' : '#0A0A0A', fontSize: '14px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {m.display_name}
-                        {isYou && <span style={{ color: '#6b7280', fontSize: '10px', marginLeft: '4px' }}>(You)</span>}
+                        {isYou && <span style={{ color: '#6B6B65', fontSize: '10px', marginLeft: '4px' }}>(You)</span>}
                       </span>
                     </div>
-                    <div style={{ flex: 1, height: '18px', borderRadius: '4px', overflow: 'hidden', background: '#1a1a1a' }}>
+                    <div style={{ flex: 1, height: '18px', borderRadius: '4px', overflow: 'hidden', background: '#F0EFEB' }}>
                       <div style={{
                         height: '100%', borderRadius: '4px',
                         width: `${barWidth}%`, background: statusInfo.color,

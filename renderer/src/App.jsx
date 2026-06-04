@@ -18,17 +18,7 @@ import TagsManager from './components/TagsManager';
 import EisenhowerMatrix from './components/EisenhowerMatrix';
 import EmailHistory from './components/EmailHistory';
 
-const MAIN_NAV = [
-  { label: 'Home', path: '/' },
-  { label: 'Session', path: '/session' },
-  { label: 'Pomodoro', path: '/pomodoro' },
-  { label: 'Habits', path: '/habits' },
-  { label: 'Analytics', path: '/analytics' },
-  { label: 'Tags', path: '/tags' },
-  { label: 'Matrix', path: '/matrix' },
-  { label: 'Focus Room', path: '/room' },
-  { label: 'Reports', path: '/reports' },
-];
+import Navbar from './components/Navbar';
 
 export default function App() {
   const location = useLocation();
@@ -38,11 +28,11 @@ export default function App() {
   // ─── Loading state ───
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', width: '100vw', alignItems: 'center', justifyContent: 'center', background: '#000000' }}>
+      <div style={{ display: 'flex', height: '100vh', width: '100vw', alignItems: 'center', justifyContent: 'center', background: '#F5F4F0' }}>
         <div style={{
           width: '32px', height: '32px',
-          border: '3px solid rgba(255,255,255,0.1)',
-          borderTopColor: '#ffffff',
+          border: '3px solid rgba(0,0,0,0.1)',
+          borderTopColor: '#0A0A0A',
           borderRadius: '50%',
           animation: 'spin 0.6s linear infinite',
         }} />
@@ -57,65 +47,10 @@ export default function App() {
 
   // ─── Authenticated → main app ───
   return (
-    <div style={{ width: '100%', height: '100vh', display: 'flex', flexDirection: 'column', background: '#000000', overflow: 'hidden', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+    <div style={{ width: '100%', height: '100vh', display: 'flex', flexDirection: 'column', background: '#F5F4F0', overflow: 'hidden' }}>
 
       {/* NAVBAR */}
-      <nav style={{ height: '60px', background: '#000000', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', flexShrink: 0 }}>
-
-        {/* Left: Logo */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="2" y1="12" x2="22" y2="12" />
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-          </svg>
-          <span style={{ color: '#ffffff', fontSize: '18px', fontWeight: 600 }}>MindForge</span>
-        </div>
-
-        {/* Right: Nav links + sign out */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '40px' }}>
-          {MAIN_NAV.map(item => {
-            const isActive = item.path === '/'
-              ? location.pathname === '/' || location.pathname === '/session'
-              : location.pathname === item.path;
-            if (item.external) {
-              return (
-                <div key={item.path} onClick={() => window.open(item.path, '_blank')} style={{ color: '#6b7280', fontWeight: 400, fontSize: '15px', textDecoration: 'none', cursor: 'pointer' }}>
-                  {item.label}
-                </div>
-              );
-            }
-            return (
-              <NavLink key={item.path} to={item.path} style={{ color: isActive ? '#ffffff' : '#6b7280', fontWeight: isActive ? 600 : 400, fontSize: '15px', textDecoration: 'none' }}>
-                {item.label}
-              </NavLink>
-            );
-          })}
-
-          {/* Streak badge (only on habits) */}
-          {isHabits && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.3)', borderRadius: '20px', padding: '6px 14px', fontSize: '13px', color: '#f97316' }}>
-              🔥 <span style={{ letterSpacing: '1px', fontWeight: 600 }}>STREAK</span>
-              <span>1/3 Do</span>
-            </div>
-          )}
-
-          {/* Sign out button */}
-          <button
-            onClick={signOut}
-            style={{
-              background: 'none', border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '8px', padding: '6px 14px', fontSize: '13px',
-              color: '#6b7280', cursor: 'pointer', transition: 'all 0.15s',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.3)'; }}
-            onMouseLeave={e => { e.currentTarget.style.color = '#6b7280'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
-            title={`Signed in as ${user.email}`}
-          >
-            Sign Out
-          </button>
-        </div>
-      </nav>
+      <Navbar user={user} signOut={signOut} />
 
       {/* Page Content */}
       <div style={{ flex: 1, display: 'flex', width: '100%', position: 'relative', overflowY: 'auto', overflowX: 'hidden' }}>

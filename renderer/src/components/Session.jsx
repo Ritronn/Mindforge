@@ -58,7 +58,7 @@ function TlIcon({ category }) {
 }
 
 /* ─── Shared card style ──────────────────────────────── */
-const CARD = { background: '#111111', borderRadius: '16px', padding: '28px', border: '1px solid rgba(255,255,255,0.08)' };
+const CARD = { background: '#FFFFFF', borderRadius: '16px', padding: '28px', border: '1px solid rgba(0,0,0,0.08)' };
 
 /* ═══════════════════════════════════════════════════════
    STATE 1 — Initialize Core
@@ -90,11 +90,11 @@ function InitPage({ goal, setGoal, mode, setMode, apps, setApps, tagId, setTagId
   }
 
   return (
-    <div style={{ width: '100%', minHeight: 'calc(100vh - 60px)', background: '#000', display: 'flex', alignItems: 'center', paddingLeft: '80px', boxSizing: 'border-box' }}>
+    <div style={{ width: '100%', minHeight: 'calc(100vh - 60px)', background: '#F5F4F0', display: 'flex', alignItems: 'center', paddingLeft: '80px', boxSizing: 'border-box' }}>
       <div style={{ width: '540px', ...CARD }}>
-        <h2 style={{ color: '#fff', fontSize: '24px', fontWeight: 700, margin: '0 0 28px 0' }}>Initialize Core</h2>
+        <h2 style={{ color: '#0A0A0A', fontSize: '24px', fontWeight: 700, margin: '0 0 28px 0' }}>Initialize Core</h2>
 
-        <label style={{ color: '#6b7280', fontSize: '14px', display: 'block', marginBottom: '8px' }}>Main objective...</label>
+        <label style={{ color: '#6B6B65', fontSize: '14px', display: 'block', marginBottom: '8px' }}>Main objective...</label>
         {focusTasks && focusTasks.length > 0 && (
           <select 
             value={selectedTaskId || ''} 
@@ -108,7 +108,7 @@ function InitPage({ goal, setGoal, mode, setMode, apps, setApps, tagId, setTagId
                 setGoal('');
               }
             }}
-            style={{ width: '100%', height: '48px', background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '10px', padding: '0 16px', color: '#fff', fontSize: '15px', outline: 'none', appearance: 'none', cursor: 'pointer', marginBottom: '12px' }}
+            style={{ width: '100%', height: '48px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '10px', padding: '0 16px', color: '#0A0A0A', fontSize: '15px', outline: 'none', appearance: 'none', cursor: 'pointer', marginBottom: '12px' }}
           >
             <option value="">-- Custom Goal --</option>
             {focusTasks.map(t => (
@@ -117,21 +117,21 @@ function InitPage({ goal, setGoal, mode, setMode, apps, setApps, tagId, setTagId
           </select>
         )}
         <input value={goal} onChange={e => { setGoal(e.target.value); setSelectedTaskId(''); }} placeholder="What will you work on?"
-          style={{ width: '100%', height: '48px', background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '10px', padding: '0 16px', color: '#fff', fontSize: '15px', outline: 'none', boxSizing: 'border-box' }} />
+          style={{ width: '100%', height: '48px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '10px', padding: '0 16px', color: '#0A0A0A', fontSize: '15px', outline: 'none', boxSizing: 'border-box' }} />
 
-        <label style={{ color: '#9ca3af', fontSize: '14px', display: 'block', marginTop: '20px', marginBottom: '10px' }}>Focus Intensity:</label>
-        <div style={{ display: 'flex', background: '#1a1a1a', borderRadius: '10px', padding: '4px', border: '1px solid #2d2d2d', height: '48px' }}>
+        <label style={{ color: '#6B6B65', fontSize: '14px', display: 'block', marginTop: '20px', marginBottom: '10px' }}>Focus Intensity:</label>
+        <div style={{ display: 'flex', background: '#F0EFEB', borderRadius: '10px', padding: '4px', border: '1px solid rgba(0,0,0,0.08)', height: '48px' }}>
           {[['Basic (Warm)', 'basic'], ['Exam (Kill)', 'exam']].map(([l, v]) => (
             <button key={v} onClick={() => setMode(v)}
-              style={{ flex: 1, background: mode === v ? '#374151' : 'transparent', color: mode === v ? '#fff' : '#6b7280', fontSize: '14px', fontWeight: mode === v ? 500 : 400, border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
+              style={{ flex: 1, background: mode === v ? '#E8E7E3' : 'transparent', color: mode === v ? '#0A0A0A' : '#6B6B65', fontSize: '14px', fontWeight: mode === v ? 500 : 400, border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
               {l}
             </button>
           ))}
         </div>
 
-        <label style={{ color: '#9ca3af', fontSize: '14px', display: 'block', marginTop: '20px', marginBottom: '10px' }}>Subject Tag (Optional):</label>
+        <label style={{ color: '#6B6B65', fontSize: '14px', display: 'block', marginTop: '20px', marginBottom: '10px' }}>Subject Tag (Optional):</label>
         <select value={tagId || ''} onChange={e => setTagId(e.target.value || null)}
-          style={{ width: '100%', height: '48px', background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '10px', padding: '0 16px', color: '#fff', fontSize: '15px', outline: 'none', appearance: 'none', cursor: 'pointer' }}>
+          style={{ width: '100%', height: '48px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '10px', padding: '0 16px', color: '#0A0A0A', fontSize: '15px', outline: 'none', appearance: 'none', cursor: 'pointer' }}>
           <option value="">-- No specific tag --</option>
           {tags.map(t => (
             <option key={t.id} value={t.id}>{t.name} ({t.target_minutes}m/{t.target_type})</option>
@@ -139,12 +139,12 @@ function InitPage({ goal, setGoal, mode, setMode, apps, setApps, tagId, setTagId
         </select>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', marginBottom: '10px' }}>
-          <label style={{ color: '#9ca3af', fontSize: '14px' }}>Permit apps:</label>
+          <label style={{ color: '#6B6B65', fontSize: '14px' }}>Permit apps:</label>
           {aiChecking && <span style={{ fontSize: '12px', color: '#6366f1' }}>Checking with AI...</span>}
         </div>
-        <div style={{ background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '10px', padding: '8px 12px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', minHeight: '48px' }}>
+        <div style={{ background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '10px', padding: '8px 12px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', minHeight: '48px' }}>
           {apps.map((a, i) => (
-            <span key={i} style={{ background: '#2d2d2d', borderRadius: '6px', padding: '4px 10px', color: '#fff', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span key={i} style={{ background: '#E8E7E3', borderRadius: '6px', padding: '4px 10px', color: '#0A0A0A', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               {a}
               <span onClick={() => setApps(p => p.filter((_, j) => j !== i))} style={{ color: '#6b7280', cursor: 'pointer', fontSize: '12px' }}>✕</span>
             </span>
@@ -152,7 +152,7 @@ function InitPage({ goal, setGoal, mode, setMode, apps, setApps, tagId, setTagId
           <input value={newApp} onChange={e => setNewApp(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && addApp()}
             placeholder="e.g. figma"
-            style={{ flex: 1, minWidth: '80px', background: 'transparent', border: 'none', outline: 'none', color: '#fff', fontSize: '13px' }} />
+            style={{ flex: 1, minWidth: '80px', background: 'transparent', border: 'none', outline: 'none', color: '#0A0A0A', fontSize: '13px' }} />
           <button onClick={addApp} style={{ background: '#1e3a5f', color: '#fff', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '12px', cursor: 'pointer' }}>+ Add</button>
         </div>
         {aiMsg && <p style={{ fontSize: '12px', marginTop: '6px', color: aiMsg.startsWith('✓') ? '#22c55e' : '#ef4444' }}>{aiMsg}</p>}
@@ -205,11 +205,11 @@ function QrWaitPage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onCo
     : null;
 
   return (
-    <div style={{ width: '100%', minHeight: 'calc(100vh - 60px)', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'fadeIn 0.3s ease' }}>
+    <div style={{ width: '100%', minHeight: 'calc(100vh - 60px)', background: '#F5F4F0', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'fadeIn 0.3s ease' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: '480px', width: '100%' }}>
 
         {/* Status pill */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#111', border: `1px solid ${phoneConnected ? 'rgba(34,197,94,0.3)' : 'rgba(255,255,255,0.08)'}`, borderRadius: '50px', padding: '8px 20px', marginBottom: '40px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#FFFFFF', border: `1px solid ${phoneConnected ? 'rgba(34,197,94,0.3)' : 'rgba(0,0,0,0.08)'}`, borderRadius: '50px', padding: '8px 20px', marginBottom: '40px' }}>
           <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: phoneConnected ? '#22c55e' : '#f59e0b', animation: 'pulse 1s infinite' }} />
           <span style={{ fontSize: '14px', color: phoneConnected ? '#22c55e' : '#f59e0b', fontWeight: 500 }}>
             {phoneConnected ? '✓ Phone connected! Starting session...' : `Waiting for phone connection${dots}`}
@@ -218,7 +218,7 @@ function QrWaitPage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onCo
 
         {/* QR Card */}
         <div style={{ ...CARD, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 48px' }}>
-          <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: 700, margin: '0 0 8px 0', textAlign: 'center' }}>Session QR Code</h2>
+          <h2 style={{ color: '#0A0A0A', fontSize: '22px', fontWeight: 700, margin: '0 0 8px 0', textAlign: 'center' }}>Session QR Code</h2>
           <p style={{ color: '#6b7280', fontSize: '14px', margin: '0 0 32px 0', textAlign: 'center' }}>
             Scan on your phone to link it with this session.<br/>Session starts automatically once phone connects.
           </p>
@@ -238,20 +238,20 @@ function QrWaitPage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onCo
 
           {/* Show the actual URL so user can verify it's the network IP */}
           {pwaUrl && (
-            <div style={{ fontSize: '11px', color: '#374151', fontFamily: 'monospace', textAlign: 'center', marginBottom: '20px', wordBreak: 'break-all', padding: '6px 10px', background: '#0a0a0a', borderRadius: '6px', border: '1px solid #1f2937' }}>
+            <div style={{ fontSize: '11px', color: '#374151', fontFamily: 'monospace', textAlign: 'center', marginBottom: '20px', wordBreak: 'break-all', padding: '6px 10px', background: '#F0EFEB', borderRadius: '6px', border: '1px solid #1f2937' }}>
               {pwaUrl}
             </div>
           )}
 
           {/* Session info */}
-          <div style={{ width: '100%', background: '#1a1a1a', borderRadius: '10px', padding: '14px 18px', marginBottom: '24px', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div style={{ width: '100%', background: '#F0EFEB', borderRadius: '10px', padding: '14px 18px', marginBottom: '24px', border: '1px solid rgba(0,0,0,0.06)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
               <span style={{ color: '#6b7280', fontSize: '13px' }}>Objective</span>
-              <span style={{ color: '#fff', fontSize: '13px', fontWeight: 500, maxWidth: '60%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal || '(not set)'}</span>
+              <span style={{ color: '#0A0A0A', fontSize: '13px', fontWeight: 500, maxWidth: '60%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal || '(not set)'}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
               <span style={{ color: '#6b7280', fontSize: '13px' }}>Intensity</span>
-              <span style={{ color: '#fff', fontSize: '13px', fontWeight: 500 }}>{mode === 'exam' ? 'Exam (Kill)' : 'Basic (Warm)'}</span>
+              <span style={{ color: '#0A0A0A', fontSize: '13px', fontWeight: 500 }}>{mode === 'exam' ? 'Exam (Kill)' : 'Basic (Warm)'}</span>
             </div>
             {djangoSessionId && (
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -474,7 +474,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
     : `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`http://${djangoHost}:8000/join?session=${djangoSessionId || 'ACTIVE'}`)}`;
 
   return (
-    <div style={{ width: '100%', background: '#000', animation: 'fadeIn 0.3s ease' }}>
+    <div style={{ width: '100%', background: '#F5F4F0', animation: 'fadeIn 0.3s ease' }}>
 
       {/* BREAK OVERLAY — shown when session is paused */}
       {paused && (
@@ -487,7 +487,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
             {/* Countdown ring */}
             <div style={{ position: 'relative', width: '180px', height: '180px', margin: '0 auto 28px' }}>
               <svg width="180" height="180" viewBox="0 0 180 180" style={{ transform: 'rotate(-90deg)' }}>
-                <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+                <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(0,0,0,0.06)" strokeWidth="8" />
                 <circle cx="90" cy="90" r="80" fill="none" stroke="#f59e0b" strokeWidth="8"
                   strokeDasharray={2 * Math.PI * 80}
                   strokeDashoffset={2 * Math.PI * 80 * (1 - breakElapsed / BREAK_MAX)}
@@ -505,7 +505,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
               <span style={{ background: 'rgba(245,158,11,0.15)', color: '#f59e0b', padding: '6px 14px', borderRadius: '20px', fontSize: '13px', fontWeight: 600 }}>
                 Break #{breakCount}
               </span>
-              <span style={{ background: 'rgba(255,255,255,0.06)', color: '#9ca3af', padding: '6px 14px', borderRadius: '20px', fontSize: '13px' }}>
+              <span style={{ background: 'rgba(0,0,0,0.06)', color: '#9ca3af', padding: '6px 14px', borderRadius: '20px', fontSize: '13px' }}>
                 {String(Math.floor(breakElapsed / 60)).padStart(2, '0')}:{String(breakElapsed % 60).padStart(2, '0')} elapsed
               </span>
             </div>
@@ -522,7 +522,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
       )}
 
       {/* STATUS BAR */}
-      <div style={{ padding: '14px 48px', borderBottom: `1px solid ${paused ? 'rgba(245,158,11,0.3)' : 'rgba(255,255,255,0.08)'}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ padding: '14px 48px', borderBottom: `1px solid ${paused ? 'rgba(245,158,11,0.3)' : 'rgba(0,0,0,0.08)'}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: paused ? '#f59e0b' : '#22c55e', animation: 'pulse 1.2s infinite' }} />
@@ -530,21 +530,21 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
               {paused ? 'On Break' : 'Session Active'}
             </span>
           </div>
-          <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.15)' }} />
+          <div style={{ width: '1px', height: '20px', background: 'rgba(0,0,0,0.12)' }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             <span style={{ fontSize: '14px', color: '#9ca3af' }}>Elapsed: </span>
-            <span style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>{timeStr}</span>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: '#0A0A0A' }}>{timeStr}</span>
           </div>
           {focusScore !== null && (
             <>
-              <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.15)' }} />
+              <div style={{ width: '1px', height: '20px', background: 'rgba(0,0,0,0.12)' }} />
               <span style={{ fontSize: '14px', color: '#9ca3af' }}>Live Score: <strong style={{ color: focusScore >= 70 ? '#22c55e' : focusScore >= 40 ? '#f59e0b' : '#ef4444' }}>{focusScore}</strong></span>
             </>
           )}
           {breakCount > 0 && (
             <>
-              <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.15)' }} />
+              <div style={{ width: '1px', height: '20px', background: 'rgba(0,0,0,0.12)' }} />
               <span style={{ fontSize: '13px', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', padding: '3px 10px', borderRadius: '12px' }}>
                 ☕ {breakCount} break{breakCount > 1 ? 's' : ''}
               </span>
@@ -552,7 +552,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
           )}
           {visibilityData && visibilityData.awayCount > 0 && (
             <>
-              <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.15)' }} />
+              <div style={{ width: '1px', height: '20px', background: 'rgba(0,0,0,0.12)' }} />
               <span style={{ fontSize: '14px', color: '#f97316' }}>
                 Away: <strong>{visibilityData.awayCount}×</strong>, {Math.floor(visibilityData.awayDuration / 60)}m {visibilityData.awayDuration % 60}s
               </span>
@@ -577,30 +577,30 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
         {/* LEFT: Initialize Core (session config recap) */}
         <div style={CARD}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-            <span style={{ color: '#fff', fontSize: '20px', fontWeight: 700 }}>Initialize Core</span>
+            <span style={{ color: '#0A0A0A', fontSize: '20px', fontWeight: 700 }}>Initialize Core</span>
             <span style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
               <span style={{ fontSize: '14px', color: '#22c55e', fontWeight: 500 }}>Focus</span>
               <span style={{ fontSize: '28px', fontWeight: 800, color: '#22c55e', lineHeight: 1 }}>{displayScore}</span>
             </span>
           </div>
           <div style={{ color: '#6b7280', fontSize: '13px', marginBottom: '8px' }}>Main objective...</div>
-          <div style={{ width: '100%', minHeight: '44px', background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '8px', padding: '12px 14px', color: '#fff', fontSize: '14px' }}>{goal}</div>
+          <div style={{ width: '100%', minHeight: '44px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '8px', padding: '12px 14px', color: '#0A0A0A', fontSize: '14px' }}>{goal}</div>
 
           <div style={{ color: '#9ca3af', fontSize: '13px', marginTop: '18px', marginBottom: '10px' }}>Focus Intensity:</div>
-          <div style={{ display: 'flex', background: '#1a1a1a', borderRadius: '8px', padding: '4px', border: '1px solid #2d2d2d', height: '44px' }}>
+          <div style={{ display: 'flex', background: '#F0EFEB', borderRadius: '8px', padding: '4px', border: '1px solid rgba(0,0,0,0.08)', height: '44px' }}>
             {[['Basic (25m)', 'basic'], ['Deep (30m)', 'exam']].map(([l, v]) => (
               <div key={v} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: mode === v ? '#1e3a5f' : 'transparent', color: mode === v ? '#fff' : '#6b7280', fontSize: '14px', fontWeight: 600, borderRadius: '6px' }}>{l}</div>
             ))}
           </div>
 
           {sessionId && (
-            <div style={{ marginTop: '16px', padding: '10px 14px', background: '#1a1a1a', borderRadius: '8px', border: '1px solid #2d2d2d' }}>
+            <div style={{ marginTop: '16px', padding: '10px 14px', background: '#F0EFEB', borderRadius: '8px', border: '1px solid #2d2d2d' }}>
               <div style={{ color: '#6b7280', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>Session ID</div>
               <div style={{ color: '#6366f1', fontSize: '12px', fontFamily: 'monospace', wordBreak: 'break-all' }}>{sessionId}</div>
             </div>
           )}
 
-          <div style={{ marginTop: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', background: '#1a1a1a', borderRadius: '8px', padding: '14px', border: '1px solid #2d2d2d' }}>
+          <div style={{ marginTop: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', background: '#F0EFEB', borderRadius: '8px', padding: '14px', border: '1px solid #2d2d2d' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
               <path d="M21 12a9 9 0 1 1-6.219-8.56" strokeLinecap="round"/>
             </svg>
@@ -611,7 +611,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
         {/* MIDDLE: Productive Time + Timeline + QR */}
         <div style={CARD}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-            <span style={{ color: '#fff', fontSize: '20px', fontWeight: 700 }}>Productive Time</span>
+            <span style={{ color: '#0A0A0A', fontSize: '20px', fontWeight: 700 }}>Productive Time</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', animation: 'pulse 1.2s infinite' }} />
               <span style={{ fontSize: '13px', color: '#9ca3af' }}>Live</span>
@@ -630,27 +630,27 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
             {[['#22c55e','Active', `${pActive}%`],['#f59e0b','Distracted', `${pDistracted}%`],['#ef4444','Inactive', `${pInactive}%`]].map(([c,l,pct]) => (
               <div key={l} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: c }} />
-                <span style={{ fontSize: '13px', color: '#9ca3af' }}>{l} <span style={{ color: '#fff', fontWeight: 600 }}>{pct}</span></span>
+                <span style={{ fontSize: '13px', color: '#6B6B65' }}>{l} <span style={{ color: '#0A0A0A', fontWeight: 600 }}>{pct}</span></span>
               </div>
             ))}
           </div>
 
-          <div style={{ height: '1px', background: 'rgba(255,255,255,0.07)', margin: '0 0 20px 0' }} />
+          <div style={{ height: '1px', background: 'rgba(0,0,0,0.08)', margin: '0 0 20px 0' }} />
 
           {/* Live event timeline */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <span style={{ fontSize: '16px', fontWeight: 600, color: '#fff' }}>Today's Timeline</span>
-            <span style={{ fontSize: '12px', color: '#6b7280', background: '#1a1a1a', borderRadius: '20px', padding: '2px 10px' }}>Live feed</span>
+            <span style={{ fontSize: '16px', fontWeight: 600, color: '#0A0A0A' }}>Today's Timeline</span>
+            <span style={{ fontSize: '12px', color: '#6b7280', background: '#F0EFEB', borderRadius: '20px', padding: '2px 10px' }}>Live feed</span>
           </div>
 
           {events.length === 0 ? (
             <div style={{ color: '#4b5563', fontSize: '13px', textAlign: 'center', padding: '16px 0' }}>Waiting for activity events...</div>
           ) : (
             events.slice(0, 5).map((ev, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: i < 4 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+              <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: i < 4 ? '1px solid rgba(0,0,0,0.06)' : 'none' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <TlIcon category={ev.category} />
-                  <span style={{ fontSize: '14px', fontWeight: 500, color: '#fff' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: '#0A0A0A' }}>
                     {ev.source === 'phone' ? '📱 ' : ''}{ev.app}
                   </span>
                 </div>
@@ -662,11 +662,11 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
             ))
           )}
 
-          <div style={{ height: '1px', background: 'rgba(255,255,255,0.07)', margin: '20px 0' }} />
+          <div style={{ height: '1px', background: 'rgba(0,0,0,0.08)', margin: '20px 0' }} />
 
           {/* QR */}
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '16px', fontWeight: 600, color: '#fff', marginBottom: '6px' }}>Session QR Code</div>
+            <div style={{ fontSize: '16px', fontWeight: 600, color: '#0A0A0A', marginBottom: '6px' }}>Session QR Code</div>
             <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: '20px' }}>Scan to sync your phone with this session.</div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
@@ -682,7 +682,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
 
         {/* RIGHT: Activity Audit (live from WS events) */}
         <div style={CARD}>
-          <div style={{ color: '#fff', fontSize: '20px', fontWeight: 700, marginBottom: '4px' }}>Activity Audit</div>
+          <div style={{ color: '#0A0A0A', fontSize: '20px', fontWeight: 700, marginBottom: '4px' }}>Activity Audit</div>
           <div style={{ color: '#6b7280', fontSize: '13px', marginBottom: '20px' }}>PWA &amp; Desktop Activity Tracking</div>
 
           {events.length === 0 ? (
@@ -691,10 +691,10 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
             </div>
           ) : (
             events.map((a, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: i < events.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none', gap: '12px' }}>
+              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: i < events.length - 1 ? '1px solid rgba(0,0,0,0.06)' : 'none', gap: '12px' }}>
                 <AppIcon app={a.app} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.app}</div>
+                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#0A0A0A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.app}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
                     <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: a.category === 'productive' ? '#22c55e' : a.category === 'distraction' ? '#ef4444' : '#f59e0b', flexShrink: 0 }} />
                     <span style={{ fontSize: '11px', color: a.category === 'productive' ? '#22c55e' : a.category === 'distraction' ? '#ef4444' : '#f59e0b' }}>

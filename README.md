@@ -385,6 +385,9 @@ Page Load → Readability.js extracts text
 ### Dashboard
 ![Dashboard](images/dashboard.jpeg)
 
+### Focus Session
+![Focus Session](images/focus-session.jpeg)
+
 ### Chrome Extension Popup
 ![Extension Popup](images/extension-popup.jpeg)
 

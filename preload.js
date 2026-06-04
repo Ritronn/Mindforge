@@ -45,3 +45,5 @@ contextBridge.exposeInMainWorld('mindforge', {
   },
   openExternal: (url) => ipcRenderer.send('open-external', url),
 });
+
+// 

@@ -151,3 +151,4 @@ CREATE TABLE public.tag_sessions (
   CONSTRAINT tag_sessions_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.sessions(id) ON DELETE CASCADE,
   CONSTRAINT tag_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id)
 );
+-- 

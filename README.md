@@ -348,35 +348,13 @@ Where:
 
 The Chrome extension uses a **multi-model ensemble** to classify web content:
 
-```
-Page Load → Readability.js extracts text
-         → TF-IDF + 10 meta-features → Feature Vector
-         → ┌─ KNN (user feedback history, goal-weighted)
-           ├─ Naive Bayes (pre-trained)
-           ├─ Domain Tier Lookup (hardcoded lists)
-           └─ LLM Zero-Shot (Groq/Gemini, server-side)
-         → Weighted vote → Final classification
-         → If DISTRACTION → Inject blocking overlay
-```
+![ML Classification Pipeline](images/ML.png)
 
 **Goal-Contextual Weighting**: The KNN classifier gives **2× weight** to historical examples labeled under a similar session goal (e.g., studying "cybersecurity" vs "math"), making it adapt to different study subjects.
 
 ### PiP Timer & Cross-Component Communication
 
-```
-📱 Phone → WS → Django → WS Bridge → Express Server
-🔌 Extension → HTTP POST → Express Server
-                              ↓
-                    Express aggregates all data
-                    Broadcasts via WebSocket
-                              ↓
-                    React Web App receives updates
-                              ↓
-                    BroadcastChannel API ("mindforge-pip")
-                              ↓
-                    PiP floating window updates
-                    (visible over ALL desktop apps)
-```
+![PiP Timer & Cross-Component Communication](images/PIp%20timer.png)
 
 ---
 

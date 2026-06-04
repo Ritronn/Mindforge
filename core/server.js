@@ -29,6 +29,8 @@ const {
   getRoomMembers,
   updateMemberStatus,
   getUserActiveRoom,
+  createTag,
+  getTags,
   getTagSessions,
   logTagSession,
   getTopGoal,

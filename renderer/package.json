@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.3",
+    "@met4citizen/talkinghead": "file:../../TalkingHead-main",
     "@supabase/supabase-js": "^2.39.0",
     "@tailwindcss/vite": "^4.2.2",
     "lucide-react": "^1.33.0",
@@ -19,6 +20,7 @@
     "react-router-dom": "^7.13.1",
     "recharts": "^3.8.0",
     "tailwindcss": "^4.2.2",
+    "three": "^0.185.1",
     "tsparticles": "^3.9.1"
   },
   "devDependencies": {

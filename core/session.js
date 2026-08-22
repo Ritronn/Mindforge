@@ -107,10 +107,19 @@ function endSession() {
 
   console.log(`[Session] ⏹ Ended: "${session.goal}" — ${durationMinutes}min, avg score: ${avgScore}, deep work: ${deepWorkMinutes}min`);
 
+  // Save last ended session summary for post-session quiz
+  lastEndedSession = { ...summary, events: session.events };
+
   // Clear current session
   currentSession = null;
 
   return summary;
+}
+
+let lastEndedSession = null;
+
+function getLastEndedSession() {
+  return lastEndedSession;
 }
 
 /**
@@ -384,4 +393,5 @@ module.exports = {
   clearViolation,
   addBrowserTab,
   getBrowserTabs,
+  getLastEndedSession,
 };

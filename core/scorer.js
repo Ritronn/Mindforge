@@ -132,10 +132,11 @@ function startScorer(broadcastFn) {
     const label = score >= 70 ? 'Deep work' : score >= 50 ? 'Moderate' : 'Distracted';
     console.log(`[Scorer] ★ Focus Score: ${score} (${label})`);
 
-    // Broadcast to UI
+    // Broadcast to UI & Chrome Extension
     broadcastFn({
       type: 'score',
       score,
+      score_update: score,
       timestamp: Date.now(),
       label,
       session: session.getStatus(),

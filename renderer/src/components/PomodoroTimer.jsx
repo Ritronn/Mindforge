@@ -113,7 +113,7 @@ export default function PomodoroTimer() {
           disabled={running}
           style={{ width: '100%', height: '44px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '8px', padding: '0 16px', color: '#0A0A0A', fontSize: '15px', outline: 'none', boxSizing: 'border-box', opacity: running ? 0.6 : 1 }}
           onFocus={e => e.target.style.borderColor = '#6366f1'}
-          onBlur={e => e.target.style.borderColor = '#374151'}
+          onBlur={e => e.target.style.borderColor = 'rgba(0,0,0,0.08)'}
         />
         <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
           <button

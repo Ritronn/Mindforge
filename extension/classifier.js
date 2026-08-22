@@ -194,6 +194,85 @@ function applyGoalRelevance(result, extractedContent, sessionGoal, hostname) {
   return result;
 }
 
+// Helper to detect if a mixed-content platform is on a general index/homepage/feed page
+// rather than a specific piece of content (video, post, article, tweet, question).
+function isGeneralMixedPage(hostname, url) {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    const host = (hostname || parsed.hostname).toLowerCase();
+    const pathname = parsed.pathname.toLowerCase();
+    const searchParams = parsed.searchParams;
+
+    // Remove trailing slash for path checks
+    const cleanPath = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+
+    // 1. Pure homepage / root page of any website (e.g. example.com, example.com/home)
+    if (cleanPath === '' || cleanPath === '/home' || cleanPath === '/feed' || cleanPath === '/index.html' || cleanPath === '/index.php' || cleanPath === '/index.aspx') {
+      return true;
+    }
+
+    // 2. Search results feed on any website (e.g. includes search, results, or query params)
+    const isSearch = cleanPath.includes('search') || 
+                     cleanPath.includes('results') || 
+                     searchParams.has('q') || 
+                     searchParams.has('query') || 
+                     searchParams.has('search_query') || 
+                     searchParams.has('s');
+    if (isSearch) {
+      return true;
+    }
+
+    // 3. Platform-specific checks for mixed content platforms
+    
+    // YouTube
+    if (host.includes('youtube.com') || host === 'youtu.be') {
+      const isVideo = cleanPath === '/watch' || 
+                      cleanPath.startsWith('/shorts') || 
+                      cleanPath.startsWith('/embed') || 
+                      cleanPath.startsWith('/v') || 
+                      cleanPath.startsWith('/live') ||
+                      host === 'youtu.be';
+      return !isVideo;
+    }
+
+    // Reddit
+    if (host.includes('reddit.com')) {
+      const isPost = cleanPath.includes('/comments/');
+      return !isPost;
+    }
+
+    // Twitter / X
+    if (host.includes('twitter.com') || host === 'x.com') {
+      const isTweet = cleanPath.includes('/status/');
+      return !isTweet; // profile feeds, notifications, lists, or home feed are general pages
+    }
+
+    // StackOverflow
+    if (host.includes('stackoverflow.com')) {
+      const isQuestion = cleanPath.includes('/questions/') && /\/\d+/.test(cleanPath);
+      return !isQuestion; // questions lists or main landing feeds are general pages
+    }
+
+    // Medium
+    if (host.includes('medium.com')) {
+      const isFeed = cleanPath.startsWith('/tag/') || cleanPath.startsWith('/topic/');
+      const isArticle = (/-[a-f0-9]+$/.test(cleanPath) || cleanPath.split('/').filter(Boolean).length >= 2) && !isFeed;
+      return !isArticle;
+    }
+
+    // Wikipedia
+    if (host.includes('wikipedia.org')) {
+      const isArticle = cleanPath.startsWith('/wiki/') && !cleanPath.includes('/wiki/main_page') && !cleanPath.includes('/wiki/special:');
+      return !isArticle;
+    }
+
+  } catch (e) {
+    // ignore URL parsing error
+  }
+  return false;
+}
+
 // ─── Main classify function (5-stage pipeline) ───
 
 /**
@@ -227,16 +306,17 @@ async function classify(extractedContent, sessionGoal, userAllowlist = [], userB
     return { category: 'neutral', confidence: 0.5, label: 'no active session', contentType: ct, method: 'no-session' };
   }
 
-  // Special case: YouTube homepage, search, and feeds should be neutral
-  // We want to block distracting videos, not the platform itself before the user can search
-  if (hostname.includes('youtube.com') && extractedContent.url) {
-    try {
-      const pathname = new URL(extractedContent.url).pathname;
-      if (pathname === '/' || pathname === '/results' || pathname.startsWith('/feed/')) {
-        console.log(`[MindForge] — NEUTRAL (YouTube navigation): ${extractedContent.url}`);
-        return { category: 'neutral', confidence: 0.9, label: 'YouTube Navigation', contentType: 'video', method: 'special-case' };
-      }
-    } catch (e) {}
+  // Special case: YouTube and Reddit general pages (non-video / non-post) should not be blocked.
+  // Allow browsing the main site/feeds. Only classify specific videos or posts.
+  if (isGeneralMixedPage(hostname, extractedContent.url)) {
+    console.log(`[MindForge] ✓ ALLOWED (general platform page): ${extractedContent.url}`);
+    return {
+      category: 'productive',
+      confidence: 1.0,
+      label: 'Allowed General Platform Page',
+      contentType: 'text',
+      method: 'domain-tier'
+    };
   }
 
   // ─── Initialize ML models if needed ───

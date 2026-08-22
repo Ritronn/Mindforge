@@ -14,7 +14,7 @@ import Session from './components/Session';
 import DistractionShield from './components/DistractionShield';
 import AmbientPlayer from './components/AmbientPlayer';
 import AuthPage from './components/AuthPage';
-import TagsManager from './components/TagsManager';
+
 import EisenhowerMatrix from './components/EisenhowerMatrix';
 import EmailHistory from './components/EmailHistory';
 
@@ -60,7 +60,7 @@ export default function App() {
           <Route path="/pomodoro" element={<PomodoroTimer />} />
           <Route path="/habits" element={<DailyHabits />} />
           <Route path="/analytics" element={<AnalyticsDashboard />} />
-          <Route path="/tags" element={<TagsManager />} />
+
           <Route path="/matrix" element={<EisenhowerMatrix />} />
           <Route path="/room" element={<FocusRoom />} />
           <Route path="/reports" element={<EmailHistory />} />

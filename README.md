@@ -15,7 +15,7 @@ The application operates across multiple interconnected platforms:
 
 ### KNN Classifier (K-Nearest Neighbors)
 - **Where it is used**: `extension/ml/knnClassifier.js`
-- **What it does**: Learns from user feedback. When a user marks a page as a "distraction" or "productive", the KNN model stores the feature vector. Future pages are compared using **distance-weighted voting (Cosine Similarity)**.
+- **What it does**: Learns from user feedback. When a user marks a page as a "distraction" or "productive", the KNN model stores the feature vector. Future pages are comparaed using **distance-weighted voting (Cosine Similarity)**.
 - **Unique Concept**: **Goal-Contextual Weighting**. The model gives 2x weight to historical examples that were labeled under a similar session goal (e.g., studying "cybersecurity" vs "math").
 
 ### Multinomial Naive Bayes Classifier

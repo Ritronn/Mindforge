@@ -7,7 +7,6 @@ const MAIN_NAV = [
   { label: 'Pomodoro', path: '/pomodoro' },
   { label: 'Habits', path: '/habits' },
   { label: 'Analytics', path: '/analytics' },
-  { label: 'Tags', path: '/tags' },
   { label: 'Matrix', path: '/matrix' },
   { label: 'Focus Room', path: '/room' },
   { label: 'Reports', path: '/reports' },

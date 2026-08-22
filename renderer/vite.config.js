@@ -6,6 +6,7 @@ import path from 'path'
 const BACKEND = 'http://127.0.0.1:39871'; // explicit IPv4 — avoids ECONNREFUSED on Node 18+
 
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss()],
   // Load .env from the project root (one level up from renderer/)
   envDir: path.resolve(__dirname, '..'),

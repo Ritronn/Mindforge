@@ -9,6 +9,12 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Load .env from the project root (one level up from renderer/)
   envDir: path.resolve(__dirname, '..'),
+  resolve: {
+    alias: {
+      'three/addons': path.resolve(__dirname, 'node_modules/three/examples/jsm'),
+      'three': path.resolve(__dirname, 'node_modules/three'),
+    },
+  },
   server: {
     host: true,          // listen on 0.0.0.0 → accessible from LAN / mobile
     port: process.env.PORT ? parseInt(process.env.PORT) : 5174,

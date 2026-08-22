@@ -98,7 +98,26 @@ export const matrixApi = {
   completeTask: (id) =>
     apiFetch(`/matrix/${id}/complete`, { method: 'POST' }),
   autoClassify: (tasks) => 
-    apiFetch('/ai-classify-tasks', { method: 'POST', body: JSON.stringify({ tasks }) }),
+    apiFetch('/matrix/auto-classify', { method: 'POST', body: JSON.stringify({ tasks }) }),
+};
+
+// ─── Post-Session Quiz & Avatar ──────────────────────────
+export const quizApi = {
+  generate: (sessionId, sessionMeta = {}, activities = []) =>
+    apiFetch('/quiz/generate', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId, sessionMeta, activities }),
+    }),
+  speak: (text, voiceId) =>
+    apiFetch('/quiz/speak', {
+      method: 'POST',
+      body: JSON.stringify({ text, voiceId }),
+    }),
+  save: (sessionId, score, totalQuestions, results = []) =>
+    apiFetch('/quiz/save', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId, score, totalQuestions, results }),
+    }),
 };
 
 // ─── Google Calendar ─────────────────────────────────────

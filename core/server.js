@@ -49,6 +49,7 @@ const session = require('./session');
 const ablationEngine = require('./ablationEngine');
 const { predictDeepWorkWindows } = require('./deepWorkForecaster');
 const { google } = require('googleapis');
+const quizService = require('./quizService');
 
 const PORT = 39871;
 let wss = null;
@@ -627,6 +628,85 @@ Reply with ONLY a valid JSON object, nothing else:
       }
       res.json(result);
     });
+
+    // ═══════════════════════════════════════════
+    //  AI POST-SESSION QUIZ & AVATAR ENDPOINTS
+    // ═══════════════════════════════════════════
+
+    // Generate 5-question MCQ quiz based on condensed session topics
+    const handleQuizGenerate = async (req, res) => {
+      try {
+        const { sessionId, sessionMeta, activities } = req.body;
+        const lastSession = session.getLastEndedSession();
+
+        // Use passed activities or fallback to last ended session's events/tabs
+        const sessionActivities = (activities && activities.length > 0)
+          ? activities
+          : (lastSession?.events || lastSession?.browserTabs || []);
+
+        const meta = sessionMeta || {
+          tag: lastSession?.tagId || 'General Study',
+          goal: lastSession?.goal || 'Study & Deep Work'
+        };
+
+        const condensedContext = quizService.condenseSessionTopics(sessionActivities, meta);
+        console.log(`[Quiz] Generating 5 MCQs for session "${condensedContext.subject}" with ${condensedContext.topics.length} condensed topics...`);
+
+        const quizData = await quizService.generateQuizWithGemini(condensedContext);
+        res.json({ ok: true, quiz: quizData });
+      } catch (err) {
+        console.error('[Quiz] Error generating quiz:', err.message);
+        res.status(500).json({ ok: false, error: err.message });
+      }
+    };
+    app.post('/api/quiz/generate', handleQuizGenerate);
+    app.post('/quiz/generate', handleQuizGenerate);
+
+    // Synthesize question or feedback text to speech with word timestamps for TalkingHead
+    const handleQuizSpeak = async (req, res) => {
+      try {
+        const { text, voiceId } = req.body;
+        if (!text || typeof text !== 'string') {
+          return res.status(400).json({ ok: false, error: 'Text is required for TTS' });
+        }
+
+        const result = await quizService.synthesizeWithTimestamps(text, voiceId);
+        res.json({ ok: true, ...result });
+      } catch (err) {
+        console.error('[Quiz] Error synthesizing speech:', err.message);
+        res.status(500).json({ ok: false, error: err.message });
+      }
+    };
+    app.post('/api/quiz/speak', handleQuizSpeak);
+    app.post('/quiz/speak', handleQuizSpeak);
+
+    // Save post-session quiz results
+    const handleQuizSave = async (req, res) => {
+      try {
+        const { sessionId, score, totalQuestions, results } = req.body;
+        console.log(`[Quiz] Quiz finished for session ${sessionId || 'current'}: ${score}/${totalQuestions || 5}`);
+
+        // If Supabase is connected, we can record the quiz score in scores or custom table
+        try {
+          const supabase = getDB();
+          if (supabase && getUserId()) {
+            await supabase.from('scores').insert({
+              user_id: getUserId(),
+              timestamp: Date.now(),
+              score: Math.round((score / (totalQuestions || 5)) * 100),
+            });
+          }
+        } catch (dbErr) {
+          console.warn('[Quiz] Could not write quiz score to Supabase:', dbErr.message);
+        }
+
+        res.json({ ok: true, message: 'Quiz results recorded' });
+      } catch (err) {
+        res.status(500).json({ ok: false, error: err.message });
+      }
+    };
+    app.post('/api/quiz/save', handleQuizSave);
+    app.post('/quiz/save', handleQuizSave);
 
     // ═══════════════════════════════════════════
     //  DATA ENDPOINTS (Supabase)

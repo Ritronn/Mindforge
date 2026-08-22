@@ -5,6 +5,7 @@ import FocusPiP from './FocusPiP';
 import FocusOverlay from './FocusOverlay';
 import BlocklistManager from './BlocklistManager';
 import { getBlocklist } from './BlocklistManager';
+import QuizRoom from './QuizRoom';
 
 /* ─── CSS animations ─────────────────────────────────── */
 const SPINNER_CSS = `
@@ -728,10 +729,81 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
 }
 
 /* ═══════════════════════════════════════════════════════
+   STATE 4 — Session Summary & AI Quiz Trigger
+   ═══════════════════════════════════════════════════════ */
+function SummaryPage({ summary, onStartQuiz, onFinish }) {
+  const duration = summary?.duration_minutes ?? 0;
+  const avgScore = summary?.avg_score ?? 0;
+  const deepWork = summary?.deep_work_minutes ?? 0;
+  const goal = summary?.goal || 'Focus Session';
+
+  return (
+    <div style={{ width: '100%', minHeight: 'calc(100vh - 60px)', background: '#F5F4F0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box' }}>
+      <div style={{ width: '560px', ...CARD, textAlign: 'center', padding: '36px 32px' }}>
+        
+        {/* Completion Icon */}
+        <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+
+        <h2 style={{ color: '#0A0A0A', fontSize: '24px', fontWeight: 800, margin: '0 0 6px 0' }}>Session Completed!</h2>
+        <p style={{ color: '#6B6B65', fontSize: '14px', margin: '0 0 24px 0' }}>
+          Target: <strong style={{ color: '#0A0A0A' }}>"{goal}"</strong>
+        </p>
+
+        {/* 3 Metric Badges */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '28px' }}>
+          <div style={{ background: '#F0EFEB', borderRadius: '12px', padding: '16px 8px', border: '1px solid rgba(0,0,0,0.06)' }}>
+            <div style={{ fontSize: '22px', fontWeight: 800, color: '#0A0A0A' }}>{duration}m</div>
+            <div style={{ fontSize: '11px', color: '#6B6B65', fontWeight: 600, textTransform: 'uppercase', marginTop: '2px' }}>Duration</div>
+          </div>
+          <div style={{ background: '#F0EFEB', borderRadius: '12px', padding: '16px 8px', border: '1px solid rgba(0,0,0,0.06)' }}>
+            <div style={{ fontSize: '22px', fontWeight: 800, color: avgScore >= 70 ? '#22c55e' : avgScore >= 40 ? '#f59e0b' : '#ef4444' }}>{avgScore}</div>
+            <div style={{ fontSize: '11px', color: '#6B6B65', fontWeight: 600, textTransform: 'uppercase', marginTop: '2px' }}>Avg Focus</div>
+          </div>
+          <div style={{ background: '#F0EFEB', borderRadius: '12px', padding: '16px 8px', border: '1px solid rgba(0,0,0,0.06)' }}>
+            <div style={{ fontSize: '22px', fontWeight: 800, color: '#22c55e' }}>{deepWork}m</div>
+            <div style={{ fontSize: '11px', color: '#6B6B65', fontWeight: 600, textTransform: 'uppercase', marginTop: '2px' }}>Deep Work</div>
+          </div>
+        </div>
+
+        {/* AI Quiz Hero Card */}
+        <div style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.12), rgba(5,150,105,0.05))', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '16px', padding: '20px', marginBottom: '24px', textAlign: 'left' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+            <span style={{ fontSize: '20px' }}>🧠</span>
+            <span style={{ color: '#065f46', fontSize: '15px', fontWeight: 700 }}>Reinforce What You Learned</span>
+          </div>
+          <p style={{ color: '#047857', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
+            Our 3D AI Tutor will test your recall on the exact topics and pages you studied during this session.
+          </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <button
+            onClick={onStartQuiz}
+            style={{ width: '100%', height: '50px', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', border: 'none', borderRadius: '12px', fontSize: '15px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', boxShadow: '0 4px 16px rgba(16,185,129,0.25)' }}
+          >
+            <span>🎙️ Take Post-Session AI Quiz</span>
+          </button>
+          <button
+            onClick={onFinish}
+            style={{ width: '100%', height: '44px', background: 'transparent', color: '#6B6B65', border: '1px solid rgba(0,0,0,0.1)', borderRadius: '12px', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}
+          >
+            Skip &amp; Return to Dashboard
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
    ROOT COMPONENT
    ═══════════════════════════════════════════════════════ */
 export default function Session() {
-  const [state, setState] = useState('init');       // 'init' | 'waiting' | 'active'
+  const [state, setState] = useState('init');       // 'init' | 'waiting' | 'active' | 'summary'
   const [goal, setGoal] = useState('');
   const [mode, setMode] = useState('basic');
   const [apps, setApps] = useState(['chrome', 'vscode']);
@@ -745,6 +817,8 @@ export default function Session() {
   const [selectedTaskId, setSelectedTaskId] = useState('');
   const [blocklist, setBlocklist] = useState([]);
   const [focusScore, setFocusScore] = useState(null);
+  const [lastSummary, setLastSummary] = useState(null);
+  const [showQuizModal, setShowQuizModal] = useState(false);
 
   // Visibility tracking (only active during session)
   const { send: wsSend } = useWebSocket(useCallback((msg) => {
@@ -757,8 +831,6 @@ export default function Session() {
     systemApi.networkInfo()
       .then(info => setPcIp(info.preferred))
       .catch(() => {});
-
-
 
     matrixApi.getTasks().then(data => {
       setFocusTasks((data || []).filter(t => (t.quadrant === 'do_first' || t.quadrant === 'schedule') && !t.completed));
@@ -778,7 +850,7 @@ export default function Session() {
     if (!goal.trim()) return;
     setBooting(true);
     try {
-      // ── Step 1: resolve real LAN IP (may already be set, fetch fresh just in case) ──
+      // ── Step 1: resolve real LAN IP ──
       let ip = pcIp;
       if (!ip) {
         try {
@@ -790,7 +862,7 @@ export default function Session() {
         }
       }
 
-      // ── Step 2: create Django session (gets 6-char ID the phone WS can validate) ──
+      // ── Step 2: create Django session ──
       let djangoId = null;
       let resolvedPwaUrl = null;
       try {
@@ -799,19 +871,18 @@ export default function Session() {
           mode === 'exam' ? 45 : 30,
           ip || 'localhost'
         );
-        djangoId = djangoResult.session_id;   // e.g. "AB12CD"
-        resolvedPwaUrl = djangoResult.pwa_url; // e.g. "http://10.111.60.168:8000/join?session=AB12CD"
+        djangoId = djangoResult.session_id;
+        resolvedPwaUrl = djangoResult.pwa_url;
         setDjangoSessionId(djangoId);
         setPwaUrl(resolvedPwaUrl);
       } catch (djangoErr) {
         console.warn('[Session] Django session creation failed — proceeding without:', djangoErr.message);
-        // Fallback: build URL manually
         const host = ip || window.location.hostname;
         resolvedPwaUrl = `http://${host}:8000/join?session=DEMO`;
         setPwaUrl(resolvedPwaUrl);
       }
 
-      // ── Step 3: create Express session (for Supabase + desktop watcher) ──
+      // ── Step 3: create Express session ──
       try {
         const result = await sessionApi.start(goal, mode, apps, null, djangoId);
         setSessionId(result.session?.id || result.id || null);
@@ -826,9 +897,13 @@ export default function Session() {
     }
   }
 
-    async function handleEnd() {
-    // End both sessions
-    try { await sessionApi.end(); } catch (_) {}
+  async function handleEnd() {
+    let summaryData = null;
+    try {
+      const res = await sessionApi.end();
+      if (res && res.summary) summaryData = res.summary;
+    } catch (_) {}
+
     if (djangoSessionId && pcIp) {
       try { await djangoApi.endSession(djangoSessionId, pcIp); } catch (_) {}
     }
@@ -838,11 +913,19 @@ export default function Session() {
       try { await matrixApi.completeTask(selectedTaskId); } catch (_) {}
     }
 
+    setLastSummary(summaryData || {
+      id: sessionId,
+      goal: goal || 'Focus Session',
+      duration_minutes: 25,
+      avg_score: focusScore || 80,
+      deep_work_minutes: 20
+    });
+
     setSessionId(null);
     setDjangoSessionId(null);
     setPwaUrl(null);
     setSelectedTaskId('');
-    setState('init');
+    setState('summary');
   }
 
   return (
@@ -886,6 +969,24 @@ export default function Session() {
           onEnd={handleEnd}
         />
       )}
+      {state === 'summary' && (
+        <SummaryPage
+          summary={lastSummary}
+          onStartQuiz={() => setShowQuizModal(true)}
+          onFinish={() => setState('init')}
+        />
+      )}
+
+      {/* 3D Talking Avatar Post-Session Quiz Modal */}
+      {showQuizModal && (
+        <QuizRoom
+          sessionData={lastSummary}
+          onClose={() => {
+            setShowQuizModal(false);
+            setState('init');
+          }}
+        />
+      )}
 
       {/* Focus Overlay — shown when user returns after being away too long */}
       <FocusOverlay
@@ -901,4 +1002,5 @@ export default function Session() {
     </>
   );
 }
+
 

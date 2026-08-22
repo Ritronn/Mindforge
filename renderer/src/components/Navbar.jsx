@@ -156,6 +156,60 @@ export default function Navbar({ user, signOut }) {
           >
             Sign Out
           </button>
+
+          {/* ─── Window Controls (Electron frameless titlebar) ─── */}
+          {window.mindforge && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '2px', marginLeft: '8px', WebkitAppRegion: 'no-drag' }}>
+              {/* Minimize */}
+              <button
+                onClick={() => window.mindforge.minimize()}
+                title="Minimize"
+                style={{
+                  width: '36px', height: '28px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  borderRadius: '6px',
+                  color: '#555', transition: 'background 0.15s ease, color 0.15s ease',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(0,0,0,0.08)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="5.5" width="10" height="1" rx="0.5" fill="currentColor"/></svg>
+              </button>
+              {/* Maximize / Restore */}
+              <button
+                onClick={() => window.mindforge.maximize()}
+                title="Maximize"
+                style={{
+                  width: '36px', height: '28px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  borderRadius: '6px',
+                  color: '#555', transition: 'background 0.15s ease, color 0.15s ease',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(0,0,0,0.08)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" stroke="currentColor" strokeWidth="1.2" fill="none"/></svg>
+              </button>
+              {/* Close */}
+              <button
+                onClick={() => window.mindforge.close()}
+                title="Close"
+                style={{
+                  width: '36px', height: '28px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  borderRadius: '6px',
+                  color: '#555', transition: 'background 0.15s ease, color 0.15s ease',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#e81123'; e.currentTarget.style.color = '#fff'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#555'; }}
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Mobile Hamburger Toggle Button */}

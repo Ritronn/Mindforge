@@ -1,12 +1,15 @@
 {
   "name": "mindforge",
   "version": "1.0.0",
-  "main": "webServer.js",
+  "main": "main.js",
   "scripts": {
-    "start": "concurrently \"npm run ui\" \"npm run server\"",
+    "start": "concurrently \"npm run ui\" \"npm run electron\"",
+    "electron": "wait-on http://localhost:5174 && electron .",
+    "web": "concurrently \"npm run ui\" \"npm run server\"",
     "server": "node webServer.js",
     "ui": "cd renderer && npm run dev",
     "build": "cd renderer && npm run build",
+    "dist": "npm run build && electron-builder",
     "seed": "node seed.js"
   },
   "dependencies": {
@@ -22,6 +25,27 @@
     "ws": "^8.0.0"
   },
   "devDependencies": {
-    "concurrently": "^8.0.0"
+    "concurrently": "^8.0.0",
+    "electron": "^43.4.1",
+    "wait-on": "^9.1.0"
+  },
+  "build": {
+    "appId": "com.mindforge.app",
+    "productName": "MindForge",
+    "files": [
+      "main.js",
+      "preload.js",
+      "core/**/*",
+      "renderer/dist/**/*"
+    ],
+    "directories": {
+      "output": "dist-electron"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
   }
 }

@@ -56,11 +56,18 @@ async function injectFullOverlay(data = {}) {
   const css = await getOverlayCSS();
   const { host, shadow } = createShadowHost(OVERLAY_HOST_ID);
 
-  const COUNTDOWN_SECONDS = 45;
+  const COUNTDOWN_SECONDS = 15 * 60; // 15 minutes (900 seconds)
   let remaining = COUNTDOWN_SECONDS;
 
   const scoreDisplay = data.score != null ? data.score : '—';
   const goalDisplay = data.goal || 'Focus Session';
+
+  function formatTime(sec) {
+    const mins = Math.floor(sec / 60);
+    const s = sec % 60;
+    if (mins > 0) return `${mins}m ${s < 10 ? '0' : ''}${s}s`;
+    return `${s}s`;
+  }
 
   shadow.innerHTML = `
     <style>${css}</style>
@@ -91,7 +98,7 @@ async function injectFullOverlay(data = {}) {
           <button class="mf-btn mf-btn-secondary" id="mf-continue">Continue anyway</button>
         </div>
 
-        <div class="mf-countdown" id="mf-countdown-text">Auto-closing in ${remaining}s</div>
+        <div class="mf-countdown" id="mf-countdown-text">Blocked for: ${formatTime(remaining)}</div>
         <div class="mf-countdown-bar">
           <div class="mf-countdown-fill" id="mf-countdown-fill" style="width: 100%"></div>
         </div>
@@ -120,7 +127,7 @@ async function injectFullOverlay(data = {}) {
     remaining--;
     const countdownText = shadow.getElementById('mf-countdown-text');
     const countdownFill = shadow.getElementById('mf-countdown-fill');
-    if (countdownText) countdownText.textContent = `Auto-closing in ${remaining}s`;
+    if (countdownText) countdownText.textContent = `Blocked for: ${formatTime(remaining)}`;
     if (countdownFill) countdownFill.style.width = `${(remaining / COUNTDOWN_SECONDS) * 100}%`;
     if (remaining <= 0) {
       removeFullOverlay();

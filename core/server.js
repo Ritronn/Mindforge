@@ -29,6 +29,13 @@ const {
   getRoomMembers,
   updateMemberStatus,
   getUserActiveRoom,
+  getRoomChats,
+  sendRoomChat,
+  getRoomPosts,
+  createRoomPost,
+  likeRoomPost,
+  reactRoomPost,
+  commentRoomPost,
   createTag,
   getTags,
   getTagSessions,
@@ -126,7 +133,8 @@ function startDjangoBridge(sessionId) {
 function startServer() {
   return new Promise((resolve, reject) => {
     const app = express();
-    app.use(express.json());
+    app.use(express.json({ limit: '25mb' }));
+    app.use(express.urlencoded({ limit: '25mb', extended: true }));
 
     // CORS
     app.use((req, res, next) => {
@@ -1154,6 +1162,81 @@ Reply with ONLY a valid JSON object, nothing else:
         const room = await getRoomByCode(roomId);
         const members = await getRoomMembers(roomId);
         res.json({ room, members });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // ─── Ephemeral Room Chat Endpoints ───
+    app.get('/room/chats/:code', (req, res) => {
+      try {
+        const chats = getRoomChats(req.params.code);
+        res.json({ chats });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/chat/send', (req, res) => {
+      try {
+        const { code, text, recipientId, senderName, file } = req.body;
+        if (!code || (!text && !file)) return res.status(400).json({ error: 'Code and text or file are required' });
+        const msg = sendRoomChat(code, text, recipientId, senderName, file);
+        res.json({ ok: true, message: msg });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // ─── Ephemeral Room Social Feed (Posts) Endpoints ───
+    app.get('/room/posts/:code', (req, res) => {
+      try {
+        const posts = getRoomPosts(req.params.code);
+        res.json({ posts });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/create', (req, res) => {
+      try {
+        const { code, content, authorName } = req.body;
+        if (!code || !content) return res.status(400).json({ error: 'Code and content are required' });
+        const post = createRoomPost(code, content, authorName);
+        res.json({ ok: true, post });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/like', (req, res) => {
+      try {
+        const { code, postId } = req.body;
+        if (!code || !postId) return res.status(400).json({ error: 'Code and postId are required' });
+        const post = likeRoomPost(code, postId);
+        res.json({ ok: true, post });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/react', (req, res) => {
+      try {
+        const { code, postId, emoji } = req.body;
+        if (!code || !postId || !emoji) return res.status(400).json({ error: 'Code, postId and emoji are required' });
+        const post = reactRoomPost(code, postId, emoji);
+        res.json({ ok: true, post });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/comment', (req, res) => {
+      try {
+        const { code, postId, text, authorName } = req.body;
+        if (!code || !postId || !text) return res.status(400).json({ error: 'Code, postId and text are required' });
+        const post = commentRoomPost(code, postId, text, authorName);
+        res.json({ ok: true, post });
       } catch (err) {
         res.status(500).json({ error: err.message });
       }

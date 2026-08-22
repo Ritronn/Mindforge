@@ -182,4 +182,4 @@ So for the hackathon demo, you need to show it working **without** the extension
 - **Hackathon demo**: PiP timer + Visibility API + self-declared blocklist (no extension needed)
 - **Full MindForge product**: Keep your existing extension + add PiP as an enhancement layer on top
 
-Want me to update the plan and start building the PiP-first approach that satisfies the hackathon while also fitting into your existing MindForge codebase?
+Want me to update the plan and start building the PiP-first approach that satisfies the hackathon while also fitting into your existing MindForge codebase?

@@ -832,6 +832,7 @@ export default function Session() {
       .then(info => setPcIp(info.preferred))
       .catch(() => {});
 
+
     matrixApi.getTasks().then(data => {
       setFocusTasks((data || []).filter(t => (t.quadrant === 'do_first' || t.quadrant === 'schedule') && !t.completed));
     }).catch(() => {});

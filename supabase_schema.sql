@@ -262,3 +262,4 @@ CREATE INDEX IF NOT EXISTS idx_email_reports_sent_at ON email_reports (sent_at);
 ALTER TABLE email_reports ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can manage email_reports" ON email_reports
   FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+-- 

@@ -55,10 +55,10 @@ export default function EmailHistory() {
     try {
       const data = await emailApi.getById(id);
       setExpandedId(id);
-      setExpandedHtml(data?.html_content || '<p style="color:#71717a;text-align:center;padding:40px;">No content available</p>');
+      setExpandedHtml(data?.html_content || '<p style="color:#6B6B65;text-align:center;padding:40px;">No content available</p>');
     } catch {
       setExpandedId(id);
-      setExpandedHtml('<p style="color:#ef4444;text-align:center;padding:40px;">Failed to load report</p>');
+      setExpandedHtml('<p style="color:#dc2626;text-align:center;padding:40px;">Failed to load report</p>');
     }
   }
 
@@ -77,65 +77,67 @@ export default function EmailHistory() {
   const s = {
     page: { padding: '40px 60px', maxWidth: '900px', margin: '0 auto', width: '100%' },
     header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '32px' },
-    title: { fontSize: '28px', fontWeight: 700, letterSpacing: '-0.5px', color: '#fafafa', display: 'flex', alignItems: 'center', gap: '12px' },
-    subtitle: { fontSize: '14px', color: '#71717a', marginTop: '4px' },
+    title: { fontSize: '28px', fontWeight: 700, letterSpacing: '-0.5px', color: '#0A0A0A', display: 'flex', alignItems: 'center', gap: '12px' },
+    subtitle: { fontSize: '14px', color: '#6B6B65', marginTop: '4px' },
     sendBtn: {
-      background: '#ffffff', color: '#09090b', border: 'none', borderRadius: '10px',
+      background: '#0A0A0A', color: '#FFFFFF', border: 'none', borderRadius: '10px',
       padding: '10px 24px', fontSize: '14px', fontWeight: 600, cursor: 'pointer',
       display: 'flex', alignItems: 'center', gap: '8px',
       transition: 'all 0.15s ease', fontFamily: 'inherit',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
     },
     sendBtnDisabled: { opacity: 0.5, cursor: 'not-allowed' },
     card: {
-      background: '#18181b', border: '1px solid #27272a', borderRadius: '12px',
+      background: '#FFFFFF', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '12px',
       overflow: 'hidden', marginBottom: '12px', transition: 'border-color 0.2s',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
     },
     cardRow: {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '16px 20px', cursor: 'pointer', transition: 'background 0.15s',
     },
     cardLeft: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 },
-    subject: { fontSize: '15px', fontWeight: 500, color: '#fafafa', lineHeight: 1.4 },
-    meta: { fontSize: '13px', color: '#71717a', display: 'flex', alignItems: 'center', gap: '12px' },
+    subject: { fontSize: '15px', fontWeight: 500, color: '#0A0A0A', lineHeight: 1.4 },
+    meta: { fontSize: '13px', color: '#6B6B65', display: 'flex', alignItems: 'center', gap: '12px' },
     badge: (status) => ({
       display: 'inline-flex', alignItems: 'center', gap: '4px',
       padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 600,
       textTransform: 'uppercase', letterSpacing: '0.5px',
-      background: status === 'sent' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)',
-      color: status === 'sent' ? '#10b981' : '#ef4444',
+      background: status === 'sent' ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+      color: status === 'sent' ? '#059669' : '#dc2626',
       border: `1px solid ${status === 'sent' ? 'rgba(16,185,129,0.25)' : 'rgba(239,68,68,0.25)'}`,
     }),
     expandIcon: (expanded) => ({
-      color: '#71717a', transition: 'transform 0.2s',
+      color: '#6B6B65', transition: 'transform 0.2s',
       transform: expanded ? 'rotate(180deg)' : 'rotate(0)',
     }),
     preview: {
-      borderTop: '1px solid #27272a', background: '#121214',
+      borderTop: '1px solid rgba(0,0,0,0.06)', background: '#FAFAF8',
     },
     iframe: {
-      width: '100%', border: 'none', minHeight: '600px', background: '#09090b',
+      width: '100%', border: 'none', minHeight: '600px', background: '#FFFFFF',
     },
     empty: {
-      textAlign: 'center', padding: '80px 40px', color: '#71717a',
+      textAlign: 'center', padding: '80px 40px', color: '#6B6B65',
     },
     emptyIcon: { fontSize: '48px', marginBottom: '16px', opacity: 0.5 },
     toast: (type) => ({
       position: 'fixed', bottom: '24px', right: '24px', zIndex: 999,
       padding: '14px 24px', borderRadius: '12px', fontSize: '14px', fontWeight: 500,
       animation: 'slide-up 0.3s ease-out',
-      background: type === 'success' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
-      color: type === 'success' ? '#10b981' : '#ef4444',
-      border: `1px solid ${type === 'success' ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
+      background: type === 'success' ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+      color: type === 'success' ? '#059669' : '#dc2626',
+      border: `1px solid ${type === 'success' ? 'rgba(16,185,129,0.25)' : 'rgba(239,68,68,0.25)'}`,
       backdropFilter: 'blur(12px)',
     }),
     spinner: {
       width: '16px', height: '16px',
-      border: '2px solid #27272a', borderTopColor: '#09090b',
+      border: '2px solid #E5E7EB', borderTopColor: '#0A0A0A',
       borderRadius: '50%', animation: 'spin 0.6s linear infinite',
     },
     loadingWrap: {
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '80px', color: '#71717a',
+      padding: '80px', color: '#6B6B65',
     },
   };
 
@@ -145,7 +147,7 @@ export default function EmailHistory() {
       <div style={s.header}>
         <div>
           <div style={s.title}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fafafa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="2" y="4" width="20" height="16" rx="2" />
               <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
             </svg>
@@ -181,14 +183,14 @@ export default function EmailHistory() {
       {/* Content */}
       {loading ? (
         <div style={s.loadingWrap}>
-          <div style={{ ...s.spinner, width: '24px', height: '24px', borderColor: '#27272a', borderTopColor: '#fafafa' }} />
+          <div style={{ ...s.spinner, width: '24px', height: '24px', borderColor: '#E5E7EB', borderTopColor: '#0A0A0A' }} />
         </div>
       ) : emails.length === 0 ? (
         <div style={s.empty}>
           <div style={s.emptyIcon}>📭</div>
-          <div style={{ fontSize: '18px', fontWeight: 600, color: '#a1a1aa', marginBottom: '8px' }}>No reports yet</div>
-          <div style={{ fontSize: '14px', color: '#52525b', maxWidth: '360px', margin: '0 auto', lineHeight: 1.6 }}>
-            Your daily focus reports will appear here. Click <strong style={{ color: '#fafafa' }}>Send Now</strong> to generate your first report, or wait for the automatic 6 PM delivery.
+          <div style={{ fontSize: '18px', fontWeight: 600, color: '#374151', marginBottom: '8px' }}>No reports yet</div>
+          <div style={{ fontSize: '14px', color: '#6B6B65', maxWidth: '360px', margin: '0 auto', lineHeight: 1.6 }}>
+            Your daily focus reports will appear here. Click <strong style={{ color: '#0A0A0A' }}>Send Now</strong> to generate your first report, or wait for the automatic 6 PM delivery.
           </div>
         </div>
       ) : (
@@ -201,7 +203,7 @@ export default function EmailHistory() {
               <div
                 style={s.cardRow}
                 onClick={() => toggleExpand(email.id)}
-                onMouseEnter={e => e.currentTarget.style.background = '#1c1c1f'}
+                onMouseEnter={e => e.currentTarget.style.background = '#F5F4F0'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
                 <div style={s.cardLeft}>

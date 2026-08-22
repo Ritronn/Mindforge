@@ -1,13 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { matrixApi, calendarApi } from '../api';
 
-const CARD = { background: '#111', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)' };
-
 const QUADRANTS = [
-  { id: 'do_first', label: 'Do First', desc: 'Urgent & Important', icon: '🔴', color: '#ef4444', bg: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.25)' },
-  { id: 'schedule', label: 'Schedule', desc: 'Important, Not Urgent', icon: '🔵', color: '#3b82f6', bg: 'rgba(59,130,246,0.08)', borderColor: 'rgba(59,130,246,0.25)' },
-  { id: 'delegate', label: 'Delegate', desc: 'Urgent, Not Important', icon: '🟡', color: '#f59e0b', bg: 'rgba(245,158,11,0.08)', borderColor: 'rgba(245,158,11,0.25)' },
-  { id: 'eliminate', label: 'Eliminate', desc: 'Not Urgent, Not Important', icon: '⚫', color: '#6b7280', bg: 'rgba(107,114,128,0.08)', borderColor: 'rgba(107,114,128,0.25)' },
+  { id: 'do_first', label: 'Do First', desc: 'Urgent & Important', icon: '🔴', color: '#dc2626', bg: '#FEF2F2', borderColor: '#FECACA', headerBg: '#FEE2E2' },
+  { id: 'schedule', label: 'Schedule', desc: 'Important, Not Urgent', icon: '🔵', color: '#2563eb', bg: '#EFF6FF', borderColor: '#BFDBFE', headerBg: '#DBEAFE' },
+  { id: 'delegate', label: 'Delegate', desc: 'Urgent, Not Important', icon: '🟡', color: '#d97706', bg: '#FFFBEB', borderColor: '#FDE68A', headerBg: '#FEF3C7' },
+  { id: 'eliminate', label: 'Eliminate', desc: 'Not Urgent, Not Important', icon: '⚫', color: '#6b7280', bg: '#F9FAFB', borderColor: '#E5E7EB', headerBg: '#F3F4F6' },
 ];
 
 /* ─── Animations ─── */
@@ -16,7 +14,7 @@ const MATRIX_CSS = `
 @keyframes sparkle { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
 @keyframes slideIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
 .matrix-task { transition: all 0.2s ease; }
-.matrix-task:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.matrix-task:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
 .matrix-quadrant { transition: background 0.2s ease, border-color 0.2s ease; }
 .matrix-quadrant.drag-over { border-color: rgba(99,102,241,0.6) !important; background: rgba(99,102,241,0.06) !important; }
 `;
@@ -224,9 +222,9 @@ export default function EisenhowerMatrix() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: '#6b7280' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: '#6B6B65' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ width: '32px', height: '32px', border: '3px solid #2d2d2d', borderTopColor: '#6366f1', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 16px' }} />
+          <div style={{ width: '32px', height: '32px', border: '3px solid #E5E7EB', borderTopColor: '#0A0A0A', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 16px' }} />
           Loading tasks...
         </div>
       </div>
@@ -240,22 +238,22 @@ export default function EisenhowerMatrix() {
       {/* ═══ HEADER ═══ */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' }}>
         <div>
-          <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', margin: '0 0 6px 0', letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#0A0A0A', margin: '0 0 6px 0', letterSpacing: '-0.5px' }}>
             Eisenhower Matrix
           </h1>
-          <p style={{ fontSize: '14px', color: '#6b7280', margin: 0 }}>
+          <p style={{ fontSize: '14px', color: '#6B6B65', margin: 0 }}>
             {totalActive} active task{totalActive !== 1 ? 's' : ''} · Drop tasks into quadrants or let AI classify them
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px', flexShrink: 0 }}>
           {calAuth && (
             <button onClick={handleExportCalendar} disabled={syncing}
-              style={{ background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', borderRadius: '10px', padding: '10px 16px', color: '#22c55e', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '10px', padding: '10px 16px', color: '#059669', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
               📤 {syncing ? 'Exporting...' : 'Export to Calendar'}
             </button>
           )}
           <button onClick={handleCalendarConnect} disabled={syncing}
-            style={{ background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '10px', padding: '10px 16px', color: '#fff', fontSize: '13px', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            style={{ background: '#FFFFFF', border: '1px solid rgba(0,0,0,0.12)', borderRadius: '10px', padding: '10px 16px', color: '#0A0A0A', fontSize: '13px', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
             {calAuth ? '🔄 Sync Calendar' : '📅 Connect Google Calendar'}
           </button>
         </div>
@@ -265,14 +263,18 @@ export default function EisenhowerMatrix() {
       <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
 
         {/* ─── INBOX SIDEBAR ─── */}
-        <div style={{ ...CARD, width: '300px', flexShrink: 0, padding: '20px', display: 'flex', flexDirection: 'column', maxHeight: 'calc(100vh - 160px)' }}
+        <div style={{
+          background: '#FFFFFF', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.08)',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          width: '300px', flexShrink: 0, padding: '20px', display: 'flex', flexDirection: 'column', maxHeight: 'calc(100vh - 160px)'
+        }}
           onDrop={(e) => handleDrop(e, 'inbox')} onDragOver={(e) => handleDragOver(e, 'inbox')} onDragLeave={handleDragLeave}>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#fff', margin: 0 }}>📥 Inbox</h2>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#0A0A0A', margin: 0 }}>📥 Inbox</h2>
               {inboxTasks.length > 0 && (
-                <span style={{ background: '#6366f1', color: '#fff', borderRadius: '10px', padding: '2px 8px', fontSize: '11px', fontWeight: 700 }}>
+                <span style={{ background: '#0A0A0A', color: '#fff', borderRadius: '10px', padding: '2px 8px', fontSize: '11px', fontWeight: 700 }}>
                   {inboxTasks.length}
                 </span>
               )}
@@ -289,17 +291,17 @@ export default function EisenhowerMatrix() {
               placeholder={"Add tasks (one per line)...\ne.g.\nStudy DBMS Chapter 5\nGym workout\nReply to emails"}
               rows={3}
               style={{
-                width: '100%', background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '10px',
-                padding: '12px', color: '#fff', fontSize: '13px', outline: 'none', resize: 'vertical',
+                width: '100%', background: '#F5F4F0', border: '1px solid rgba(0,0,0,0.1)', borderRadius: '10px',
+                padding: '12px', color: '#0A0A0A', fontSize: '13px', outline: 'none', resize: 'vertical',
                 fontFamily: 'inherit', lineHeight: 1.5, boxSizing: 'border-box', minHeight: '72px'
               }}
             />
             <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
               <button onClick={addTasks} disabled={!newTaskText.trim()}
                 style={{
-                  flex: 1, background: newTaskText.trim() ? '#fff' : '#1a1a1a',
-                  color: newTaskText.trim() ? '#000' : '#4b5563',
-                  border: '1px solid #2d2d2d', borderRadius: '8px', padding: '10px', fontSize: '13px',
+                  flex: 1, background: newTaskText.trim() ? '#0A0A0A' : '#F0EFEB',
+                  color: newTaskText.trim() ? '#fff' : '#9CA3AF',
+                  border: '1px solid rgba(0,0,0,0.08)', borderRadius: '8px', padding: '10px', fontSize: '13px',
                   fontWeight: 600, cursor: newTaskText.trim() ? 'pointer' : 'not-allowed', transition: 'all 0.2s'
                 }}>
                 + Add {newTaskText.trim() ? `(${newTaskText.split('\n').filter(l => l.trim()).length})` : ''}
@@ -311,12 +313,12 @@ export default function EisenhowerMatrix() {
           {inboxTasks.length > 0 && (
             <button onClick={handleAutoClassify} disabled={classifying}
               style={{
-                width: '100%', background: classifying ? 'rgba(99,102,241,0.15)' : 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                width: '100%', background: classifying ? 'rgba(99,102,241,0.1)' : 'linear-gradient(135deg, #4F46E5, #7C3AED)',
                 color: '#fff', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '14px',
                 fontWeight: 700, cursor: classifying ? 'not-allowed' : 'pointer', marginBottom: '16px',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                 animation: classifying ? 'sparkle 1s infinite' : 'none',
-                boxShadow: classifying ? 'none' : '0 4px 15px rgba(99,102,241,0.3)'
+                boxShadow: classifying ? 'none' : '0 4px 15px rgba(79,70,229,0.25)'
               }}>
               {classifying ? (
                 <><span style={{ display: 'inline-block', animation: 'spin 0.8s linear infinite', width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%' }} /> Classifying with AI...</>
@@ -333,31 +335,31 @@ export default function EisenhowerMatrix() {
                 onComplete={() => toggleComplete(t)} onDateChange={handleDateChange} style={{ animationDelay: `${i * 50}ms` }} />
             ))}
             {inboxTasks.length === 0 && (
-              <div style={{ color: '#374151', fontSize: '13px', textAlign: 'center', marginTop: '32px', lineHeight: 1.6 }}>
-                No unsorted tasks.<br />Add tasks above and hit<br /><strong style={{ color: '#6366f1' }}>Auto-Classify</strong> to sort them.
+              <div style={{ color: '#9CA3AF', fontSize: '13px', textAlign: 'center', marginTop: '32px', lineHeight: 1.6 }}>
+                No unsorted tasks.<br />Add tasks above and hit<br /><strong style={{ color: '#4F46E5' }}>Auto-Classify</strong> to sort them.
               </div>
             )}
           </div>
 
           {/* Completed toggle */}
           {completedTasks.length > 0 && (
-            <div style={{ marginTop: '16px', borderTop: '1px solid #2d2d2d', paddingTop: '12px' }}>
+            <div style={{ marginTop: '16px', borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '12px' }}>
               <button onClick={() => setShowCompleted(!showCompleted)}
-                style={{ background: 'transparent', border: 'none', color: '#6b7280', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', padding: 0 }}>
+                style={{ background: 'transparent', border: 'none', color: '#6B6B65', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', padding: 0 }}>
                 <span style={{ transform: showCompleted ? 'rotate(90deg)' : 'rotate(0)', transition: 'transform 0.2s', display: 'inline-block' }}>▶</span>
                 Completed ({completedTasks.length})
               </button>
               {showCompleted && (
                 <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '200px', overflowY: 'auto' }}>
                   {completedTasks.map(t => (
-                    <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', borderRadius: '6px', background: '#0a0a0a' }}>
+                    <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', borderRadius: '6px', background: '#F5F4F0' }}>
                       <input type="checkbox" checked onChange={() => toggleComplete(t)}
-                        style={{ accentColor: '#22c55e', cursor: 'pointer' }} />
-                      <span style={{ color: '#4b5563', fontSize: '13px', textDecoration: 'line-through', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        style={{ accentColor: '#10b981', cursor: 'pointer' }} />
+                      <span style={{ color: '#9CA3AF', fontSize: '13px', textDecoration: 'line-through', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {t.title}
                       </span>
                       <button onClick={() => deleteTask(t.id)}
-                        style={{ background: 'transparent', border: 'none', color: '#374151', cursor: 'pointer', fontSize: '14px', padding: '0 2px' }}>×</button>
+                        style={{ background: 'transparent', border: 'none', color: '#9CA3AF', cursor: 'pointer', fontSize: '14px', padding: '0 2px' }}>×</button>
                     </div>
                   ))}
                 </div>
@@ -376,11 +378,10 @@ export default function EisenhowerMatrix() {
               <div key={q.id}
                 className={`matrix-quadrant ${isDragOver ? 'drag-over' : ''}`}
                 style={{
-                  ...CARD, padding: '18px', minHeight: '280px', display: 'flex', flexDirection: 'column',
                   background: isDragOver ? 'rgba(99,102,241,0.06)' : q.bg,
-                  borderColor: isDragOver ? 'rgba(99,102,241,0.6)' : q.borderColor,
                   border: `1px solid ${isDragOver ? 'rgba(99,102,241,0.6)' : q.borderColor}`,
-                  borderRadius: '14px',
+                  borderRadius: '14px', padding: '18px', minHeight: '280px', display: 'flex', flexDirection: 'column',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                 }}
                 onDrop={(e) => handleDrop(e, q.id)}
                 onDragOver={(e) => handleDragOver(e, q.id)}
@@ -390,15 +391,15 @@ export default function EisenhowerMatrix() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ fontSize: '16px' }}>{q.icon}</span>
-                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#fff' }}>{q.label}</h3>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0A0A0A' }}>{q.label}</h3>
                   </div>
                   {qTasks.length > 0 && (
-                    <span style={{ background: q.color + '20', color: q.color, borderRadius: '8px', padding: '2px 8px', fontSize: '12px', fontWeight: 700 }}>
+                    <span style={{ background: q.color + '18', color: q.color, borderRadius: '8px', padding: '2px 8px', fontSize: '12px', fontWeight: 700 }}>
                       {qTasks.length}
                     </span>
                   )}
                 </div>
-                <p style={{ fontSize: '12px', color: '#4b5563', margin: '0 0 12px 0' }}>{q.desc}</p>
+                <p style={{ fontSize: '12px', color: '#6B6B65', margin: '0 0 12px 0' }}>{q.desc}</p>
 
                 {/* Tasks in quadrant */}
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto' }}>
@@ -409,8 +410,8 @@ export default function EisenhowerMatrix() {
                   {qTasks.length === 0 && (
                     <div style={{
                       flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      color: '#2d2d2d', fontSize: '13px', fontStyle: 'italic',
-                      border: '2px dashed #1f1f1f', borderRadius: '10px', margin: '4px 0', minHeight: '80px'
+                      color: '#9CA3AF', fontSize: '13px', fontStyle: 'italic',
+                      border: `2px dashed ${q.borderColor}`, borderRadius: '10px', margin: '4px 0', minHeight: '80px'
                     }}>
                       Drop tasks here
                     </div>
@@ -440,24 +441,24 @@ function TaskCard({ task, onDragStart, onDelete, onComplete, onDateChange, color
       draggable
       onDragStart={(e) => onDragStart(e, task)}
       style={{
-        background: '#151515', border: `1px solid ${accentColor}30`,
+        background: '#FFFFFF', border: `1px solid rgba(0,0,0,0.06)`,
         borderLeft: `3px solid ${accentColor}`,
         borderRadius: '8px', padding: '10px 12px',
         display: 'flex', alignItems: 'center', gap: '10px',
         cursor: 'grab', animation: 'slideIn 0.25s ease forwards',
-        opacity: 0, ...style
+        opacity: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.04)', ...style
       }}
     >
       {/* Checkbox */}
       <input type="checkbox" checked={task.completed} onChange={onComplete}
-        style={{ accentColor: '#22c55e', cursor: 'pointer', flexShrink: 0, width: '15px', height: '15px' }} />
+        style={{ accentColor: '#10b981', cursor: 'pointer', flexShrink: 0, width: '15px', height: '15px' }} />
 
       {/* Content */}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           {task.google_event_id && <span title="Synced with Google Calendar" style={{ fontSize: '12px' }}>📅</span>}
           <span style={{
-            color: task.completed ? '#4b5563' : '#e5e7eb', fontSize: '13px', fontWeight: 500,
+            color: task.completed ? '#9CA3AF' : '#1F2937', fontSize: '13px', fontWeight: 500,
             textDecoration: task.completed ? 'line-through' : 'none',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
           }}>
@@ -471,7 +472,7 @@ function TaskCard({ task, onDragStart, onDelete, onComplete, onDateChange, color
             onClick={(e) => { e.stopPropagation(); setShowDatePicker(!showDatePicker); }}
             style={{
               background: 'transparent', border: 'none', cursor: 'pointer', padding: '0',
-              fontSize: '11px', color: isOverdue ? '#ef4444' : dueDateStr ? '#6b7280' : '#4b5563',
+              fontSize: '11px', color: isOverdue ? '#dc2626' : dueDateStr ? '#6B6B65' : '#9CA3AF',
               fontWeight: isOverdue ? 600 : 400, display: 'flex', alignItems: 'center', gap: '3px'
             }}
             title={dueDateStr ? `Due: ${dueDateStr} (click to change)` : 'Set due date'}
@@ -480,7 +481,7 @@ function TaskCard({ task, onDragStart, onDelete, onComplete, onDateChange, color
           </button>
 
           {task._reason && (
-            <span style={{ fontSize: '11px', color: '#6366f1', fontStyle: 'italic' }}>
+            <span style={{ fontSize: '11px', color: '#4F46E5', fontStyle: 'italic' }}>
               — {task._reason}
             </span>
           )}
@@ -497,15 +498,15 @@ function TaskCard({ task, onDragStart, onDelete, onComplete, onDateChange, color
                 setShowDatePicker(false);
               }}
               style={{
-                background: '#1a1a1a', border: '1px solid #2d2d2d', borderRadius: '6px',
-                padding: '4px 8px', color: '#fff', fontSize: '12px', outline: 'none',
-                colorScheme: 'dark', cursor: 'pointer'
+                background: '#F5F4F0', border: '1px solid rgba(0,0,0,0.1)', borderRadius: '6px',
+                padding: '4px 8px', color: '#0A0A0A', fontSize: '12px', outline: 'none',
+                cursor: 'pointer'
               }}
             />
             {task.due_date && (
               <button
                 onClick={() => { onDateChange(task.id, null); setShowDatePicker(false); }}
-                style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: '11px', cursor: 'pointer', marginLeft: '6px' }}>
+                style={{ background: 'transparent', border: 'none', color: '#dc2626', fontSize: '11px', cursor: 'pointer', marginLeft: '6px' }}>
                 Clear
               </button>
             )}
@@ -515,7 +516,7 @@ function TaskCard({ task, onDragStart, onDelete, onComplete, onDateChange, color
 
       {/* Delete */}
       <button onClick={(e) => { e.stopPropagation(); onDelete(); }}
-        style={{ background: 'transparent', border: 'none', color: '#374151', cursor: 'pointer', fontSize: '16px', padding: '0 2px', flexShrink: 0, lineHeight: 1 }}>
+        style={{ background: 'transparent', border: 'none', color: '#9CA3AF', cursor: 'pointer', fontSize: '16px', padding: '0 2px', flexShrink: 0, lineHeight: 1 }}>
         ×
       </button>
     </div>

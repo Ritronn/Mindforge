@@ -26,6 +26,46 @@ let mfReminderTimer = null;
 let mfNeutralDelayTimer = null;
 let mfNeutralDismissed = false;
 let mfCachedCSS = null;
+let mfMutedMediaState = []; // Track media elements we paused/muted so we can restore them
+
+// ─── Media Hard-Block ───
+// When a distraction overlay is shown, pause and mute ALL video/audio elements
+// so the user can't hear distracting content behind the overlay.
+
+function mfPauseAllMedia() {
+  mfMutedMediaState = [];
+  const mediaElements = document.querySelectorAll('video, audio');
+  for (const el of mediaElements) {
+    mfMutedMediaState.push({
+      element: el,
+      wasPaused: el.paused,
+      wasMuted: el.muted,
+      oldVolume: el.volume,
+    });
+    // Hard stop: pause AND mute AND zero volume
+    try {
+      if (!el.paused) el.pause();
+      el.muted = true;
+      el.volume = 0;
+    } catch (e) { /* some elements may resist */ }
+  }
+  console.log(`[MindForge] 🔇 Hard-muted ${mediaElements.length} media elements`);
+}
+
+function mfRestoreAllMedia() {
+  for (const entry of mfMutedMediaState) {
+    try {
+      entry.element.muted = entry.wasMuted;
+      entry.element.volume = entry.oldVolume;
+      // Only auto-resume if it was playing before we paused it
+      if (!entry.wasPaused && entry.element.paused) {
+        entry.element.play().catch(() => {});
+      }
+    } catch (e) { /* element may have been removed from DOM */ }
+  }
+  console.log(`[MindForge] 🔊 Restored ${mfMutedMediaState.length} media elements`);
+  mfMutedMediaState = [];
+}
 
 async function mfGetOverlayCSS() {
   if (mfCachedCSS) return mfCachedCSS;
@@ -64,6 +104,9 @@ function mfEscapeHtml(str) {
 
 async function showFullOverlay(data = {}) {
   hideFullOverlay();
+
+  // Hard-block: pause and mute all media (video + audio) on the page
+  mfPauseAllMedia();
 
   const css = await mfGetOverlayCSS();
   const { shadow } = mfCreateShadowHost(MF_OVERLAY_HOST_ID);
@@ -127,6 +170,9 @@ async function showFullOverlay(data = {}) {
 function hideFullOverlay() {
   if (mfOverlayTimer) { clearInterval(mfOverlayTimer); mfOverlayTimer = null; }
   mfRemoveShadowHost(MF_OVERLAY_HOST_ID);
+
+  // Restore media state when overlay is removed (productive content should play normally)
+  mfRestoreAllMedia();
 }
 
 // ─── Nudge Banner ───

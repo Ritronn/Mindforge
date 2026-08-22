@@ -4,24 +4,24 @@
  */
 
 :root {
-  --bg-primary: #07070d;
-  --bg-secondary: #0e0e1a;
-  --bg-card: #12121f;
-  --bg-card-hover: #181830;
-  --glass-bg: rgba(18, 18, 31, 0.6);
-  --glass-border: rgba(255, 255, 255, 0.06);
-  --text-primary: #e8e8f0;
-  --text-secondary: #8888a0;
-  --text-tertiary: #555570;
-  --score-green: #1D9E75;
-  --score-green-glow: rgba(29, 158, 117, 0.3);
-  --score-amber: #BA7517;
-  --score-amber-glow: rgba(186, 117, 23, 0.3);
-  --score-red: #D85A30;
-  --score-red-glow: rgba(216, 90, 48, 0.3);
-  --accent-purple: #7C5CFC;
-  --accent-purple-glow: rgba(124, 92, 252, 0.25);
-  --gradient-purple: linear-gradient(135deg, #7C5CFC 0%, #A855F7 100%);
+  --bg-primary: #F5F4F0;
+  --bg-secondary: #E8E7E3;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F0EFEB;
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --text-primary: #0A0A0A;
+  --text-secondary: #6B6B65;
+  --text-tertiary: #9CA3AF;
+  --score-green: #22C55E;
+  --score-green-glow: rgba(34, 197, 94, 0.15);
+  --score-amber: #F59E0B;
+  --score-amber-glow: rgba(245, 158, 11, 0.15);
+  --score-red: #EF4444;
+  --score-red-glow: rgba(239, 68, 68, 0.15);
+  --accent-purple: #6366F1;
+  --accent-purple-glow: rgba(99, 102, 241, 0.15);
+  --gradient-purple: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
 }
 
 * {
@@ -208,7 +208,7 @@ body {
 
 .score-ring-bg {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.05);
+  stroke: rgba(0, 0, 0, 0.08);
   stroke-width: 8;
 }
 
@@ -306,7 +306,7 @@ body {
 
 .action-btn:hover {
   background: var(--bg-card-hover);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(0, 0, 0, 0.12);
 }
 
 .break-btn { background: rgba(186, 117, 23, 0.08); }
@@ -414,7 +414,7 @@ body {
   height: 8px;
   border-radius: 4px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(0, 0, 0, 0.08);
   margin-bottom: 8px;
 }
 
@@ -499,7 +499,7 @@ body {
   position: absolute;
   cursor: pointer;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.08);
   border-radius: 22px;
   transition: 0.3s;
 }
@@ -663,7 +663,7 @@ body {
 .time-bar-track {
   flex: 1;
   height: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(0, 0, 0, 0.08);
   border-radius: 4px;
   overflow: hidden;
 }

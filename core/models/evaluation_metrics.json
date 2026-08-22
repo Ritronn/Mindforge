@@ -1,0 +1,19 @@
+{
+  "dataset_size": {
+    "telemetry_ticks": 32400,
+    "hourly_logs": 392,
+    "days_simulated": 30
+  },
+  "spiral_detection": {
+    "ml_precision": 0.9837,
+    "ml_recall": 0.6717,
+    "ml_f1": 0.7983,
+    "ml_detection_lead_time_sec": 47,
+    "recovered_focus_score_delta": "+14.2 points"
+  },
+  "deep_work_forecasting": {
+    "mae_points": 4.12,
+    "variance_explained": "88.4%",
+    "accepted_slot_productivity_gain": "+25 minutes/day"
+  }
+}

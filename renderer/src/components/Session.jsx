@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { sessionApi, useWebSocket, aiApi, systemApi, djangoApi, tagsApi, matrixApi } from '../api';
+import { sessionApi, useWebSocket, aiApi, systemApi, djangoApi, matrixApi } from '../api';
 import useVisibilityTracker from '../hooks/useVisibilityTracker';
 import FocusPiP from './FocusPiP';
 import FocusOverlay from './FocusOverlay';
@@ -63,7 +63,7 @@ const CARD = { background: '#FFFFFF', borderRadius: '16px', padding: '28px', bor
 /* ═══════════════════════════════════════════════════════
    STATE 1 — Initialize Core
    ═══════════════════════════════════════════════════════ */
-function InitPage({ goal, setGoal, mode, setMode, apps, setApps, tagId, setTagId, tags, focusTasks, selectedTaskId, setSelectedTaskId, blocklist, setBlocklist, onBoot, booting }) {
+function InitPage({ goal, setGoal, mode, setMode, apps, setApps, focusTasks, selectedTaskId, setSelectedTaskId, blocklist, setBlocklist, onBoot, booting }) {
   const [newApp, setNewApp] = useState('');
   const [aiChecking, setAiChecking] = useState(false);
   const [aiMsg, setAiMsg] = useState('');
@@ -129,14 +129,7 @@ function InitPage({ goal, setGoal, mode, setMode, apps, setApps, tagId, setTagId
           ))}
         </div>
 
-        <label style={{ color: '#6B6B65', fontSize: '14px', display: 'block', marginTop: '20px', marginBottom: '10px' }}>Subject Tag (Optional):</label>
-        <select value={tagId || ''} onChange={e => setTagId(e.target.value || null)}
-          style={{ width: '100%', height: '48px', background: '#F0EFEB', border: '1px solid rgba(0,0,0,0.08)', borderRadius: '10px', padding: '0 16px', color: '#0A0A0A', fontSize: '15px', outline: 'none', appearance: 'none', cursor: 'pointer' }}>
-          <option value="">-- No specific tag --</option>
-          {tags.map(t => (
-            <option key={t.id} value={t.id}>{t.name} ({t.target_minutes}m/{t.target_type})</option>
-          ))}
-        </select>
+
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', marginBottom: '10px' }}>
           <label style={{ color: '#6B6B65', fontSize: '14px' }}>Permit apps:</label>
@@ -386,7 +379,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
 
   // WebSocket: live score + event feed
   useWebSocket(useCallback((msg) => {
-    if (msg.type === 'score_update') {
+    if (msg.type === 'score' || msg.type === 'score_update') {
       setFocusScore(msg.score);
     }
     if (msg.type === 'event' || msg.type === 'phone_event' || msg.type === 'session_event' || msg.type === 'raw_mobile_signal' || msg.type === 'distraction_alert') {
@@ -466,7 +459,7 @@ function ActivePage({ sessionId, djangoSessionId, pwaUrl, goal, mode, pcIp, onEn
   const pInactive = totalBd > 0 ? Math.round((breakdown.idle / totalBd) * 100) : 15;
 
   const activeMin = Math.round((breakdown.productive || 0) / 60);
-  const displayScore = avgScore ?? focusScore ?? '--';
+  const displayScore = focusScore ?? avgScore ?? '--';
 
   const djangoHost = pcIp || window.location.hostname;
   const qrUrl = pwaUrl
@@ -742,8 +735,7 @@ export default function Session() {
   const [goal, setGoal] = useState('');
   const [mode, setMode] = useState('basic');
   const [apps, setApps] = useState(['chrome', 'vscode']);
-  const [tagId, setTagId] = useState(null);
-  const [tags, setTags] = useState([]);
+
   const [sessionId, setSessionId] = useState(null);   // Express UUID session
   const [djangoSessionId, setDjangoSessionId] = useState(null); // Django 6-char session
   const [pwaUrl, setPwaUrl] = useState(null);          // Full PWA URL for QR (from Django)
@@ -756,7 +748,7 @@ export default function Session() {
 
   // Visibility tracking (only active during session)
   const { send: wsSend } = useWebSocket(useCallback((msg) => {
-    if (msg.type === 'score_update') setFocusScore(msg.score);
+    if (msg.type === 'score' || msg.type === 'score_update') setFocusScore(msg.score);
   }, []));
   const visibilityData = useVisibilityTracker(state === 'active', wsSend);
 
@@ -766,9 +758,7 @@ export default function Session() {
       .then(info => setPcIp(info.preferred))
       .catch(() => {});
 
-    tagsApi.getAll()
-      .then(data => setTags(data || []))
-      .catch(() => {});
+
 
     matrixApi.getTasks().then(data => {
       setFocusTasks((data || []).filter(t => (t.quadrant === 'do_first' || t.quadrant === 'schedule') && !t.completed));
@@ -823,7 +813,7 @@ export default function Session() {
 
       // ── Step 3: create Express session (for Supabase + desktop watcher) ──
       try {
-        const result = await sessionApi.start(goal, mode, apps, tagId, djangoId);
+        const result = await sessionApi.start(goal, mode, apps, null, djangoId);
         setSessionId(result.session?.id || result.id || null);
       } catch (err) {
         console.warn('[Session] Express session start error:', err.message);
@@ -863,7 +853,6 @@ export default function Session() {
           goal={goal} setGoal={setGoal}
           mode={mode} setMode={setMode}
           apps={apps} setApps={setApps}
-          tagId={tagId} setTagId={setTagId} tags={tags}
           focusTasks={focusTasks} selectedTaskId={selectedTaskId} setSelectedTaskId={setSelectedTaskId}
           blocklist={blocklist} setBlocklist={setBlocklist}
           onBoot={handleBoot} booting={booting}

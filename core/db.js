@@ -1006,11 +1006,18 @@ async function getRoomByCode(code) {
   return data;
 }
 
+// In-memory transient state for room ephemeral Chat & Social Feed
+const roomChats = {}; // { room_id: [ { id, sender_id, sender_name, text, recipient_id, timestamp } ] }
+const roomPosts = {}; // { room_id: [ { id, author_id, author_name, content, likes, created_at } ] }
+
 /**
  * Join a room
  */
 async function joinRoom(roomId, displayName) {
   if (!supabase) return { error: 'DB not ready' };
+
+  if (!roomChats[roomId]) roomChats[roomId] = [];
+  if (!roomPosts[roomId]) roomPosts[roomId] = [];
 
   const { data, error } = await supabase.from('focus_room_members').upsert({
     room_id: roomId,
@@ -1029,7 +1036,7 @@ async function joinRoom(roomId, displayName) {
 }
 
 /**
- * Leave a room
+ * Leave a room (and purge room content ONLY when all participants leave)
  */
 async function leaveRoom(roomId) {
   if (!supabase) return { error: 'DB not ready' };
@@ -1044,7 +1051,108 @@ async function leaveRoom(roomId) {
     console.error('[DB] leaveRoom error:', error.message);
     return { error: error.message };
   }
+
+  // Check remaining members
+  const remaining = await getRoomMembers(roomId);
+  if (remaining.length === 0) {
+    // Purge room chats and posts completely when room empties (last participant leaves)
+    delete roomChats[roomId];
+    delete roomPosts[roomId];
+  }
+
   return { ok: true };
+}
+
+// ─── Ephemeral Chat & Posts API ───
+
+function getRoomChats(roomId) {
+  return roomChats[roomId] || [];
+}
+
+function sendRoomChat(roomId, text, recipientId, senderName, file = null) {
+  if (!roomChats[roomId]) roomChats[roomId] = [];
+  const msg = {
+    id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+    sender_id: currentUserId,
+    sender_name: senderName || 'Anonymous',
+    text: text || '',
+    file: file || null, // { name, url, type, size }
+    recipient_id: recipientId || null, // null = group, string = 1-on-1 private
+    timestamp: Date.now(),
+  };
+  roomChats[roomId].push(msg);
+  return msg;
+}
+
+function getRoomPosts(roomId) {
+  return roomPosts[roomId] || [];
+}
+
+function createRoomPost(roomId, content, authorName) {
+  if (!roomPosts[roomId]) roomPosts[roomId] = [];
+  const post = {
+    id: 'post_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+    author_id: currentUserId,
+    author_name: authorName || 'Anonymous',
+    content,
+    likes: 0,
+    likedBy: [],
+    reactions: {}, // { '🔥': [userIds], '👏': [userIds] }
+    comments: [],  // [ { id, author_name, text, timestamp } ]
+    created_at: Date.now(),
+  };
+  roomPosts[roomId].unshift(post); // Latest first
+  return post;
+}
+
+function likeRoomPost(roomId, postId) {
+  if (!roomPosts[roomId]) return null;
+  const post = roomPosts[roomId].find(p => p.id === postId);
+  if (post) {
+    if (!post.likedBy) post.likedBy = [];
+    if (!post.likedBy.includes(currentUserId)) {
+      post.likedBy.push(currentUserId);
+      post.likes += 1;
+    } else {
+      post.likedBy = post.likedBy.filter(id => id !== currentUserId);
+      post.likes = Math.max(0, post.likes - 1);
+    }
+  }
+  return post;
+}
+
+function reactRoomPost(roomId, postId, emoji) {
+  if (!roomPosts[roomId]) return null;
+  const post = roomPosts[roomId].find(p => p.id === postId);
+  if (post) {
+    if (!post.reactions) post.reactions = {};
+    if (!post.reactions[emoji]) post.reactions[emoji] = [];
+    
+    if (!post.reactions[emoji].includes(currentUserId)) {
+      post.reactions[emoji].push(currentUserId);
+    } else {
+      post.reactions[emoji] = post.reactions[emoji].filter(id => id !== currentUserId);
+      if (post.reactions[emoji].length === 0) delete post.reactions[emoji];
+    }
+  }
+  return post;
+}
+
+function commentRoomPost(roomId, postId, text, authorName) {
+  if (!roomPosts[roomId]) return null;
+  const post = roomPosts[roomId].find(p => p.id === postId);
+  if (post) {
+    if (!post.comments) post.comments = [];
+    const comment = {
+      id: 'cmt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+      author_id: currentUserId,
+      author_name: authorName || 'Anonymous',
+      text,
+      timestamp: Date.now(),
+    };
+    post.comments.push(comment);
+  }
+  return post;
 }
 
 /**
@@ -1174,6 +1282,13 @@ module.exports = {
   getRoomMembers,
   updateMemberStatus,
   getUserActiveRoom,
+  getRoomChats,
+  sendRoomChat,
+  getRoomPosts,
+  createRoomPost,
+  likeRoomPost,
+  reactRoomPost,
+  commentRoomPost,
   // Tags
   createTag,
   getTags,

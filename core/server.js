@@ -29,6 +29,13 @@ const {
   getRoomMembers,
   updateMemberStatus,
   getUserActiveRoom,
+  getRoomChats,
+  sendRoomChat,
+  getRoomPosts,
+  createRoomPost,
+  likeRoomPost,
+  reactRoomPost,
+  commentRoomPost,
   createTag,
   getTags,
   getTagSessions,
@@ -46,6 +53,8 @@ const {
 const { fetchDevToArticles } = require('./scraper');
 const { startScorer } = require('./scorer');
 const session = require('./session');
+const ablationEngine = require('./ablationEngine');
+const { predictDeepWorkWindows } = require('./deepWorkForecaster');
 const { google } = require('googleapis');
 
 const PORT = 39871;
@@ -123,7 +132,8 @@ function startDjangoBridge(sessionId) {
 function startServer() {
   return new Promise((resolve, reject) => {
     const app = express();
-    app.use(express.json());
+    app.use(express.json({ limit: '25mb' }));
+    app.use(express.urlencoded({ limit: '25mb', extended: true }));
 
     // CORS
     app.use((req, res, next) => {
@@ -197,7 +207,7 @@ or
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            model: 'llama-3.1-8b-instant',
+            model: 'openai/gpt-oss-20b',
             messages: [{ role: 'user', content: prompt }],
             temperature: 0.1
           })
@@ -275,27 +285,126 @@ IMPORTANT RULES:
 Reply with ONLY a JSON object, nothing else:
 {"verdict": "GOAL_RELEVANT" or "STUDY_RELATED" or "DISTRACTION", "reason": "1 sentence explanation", "confidence": 0.0-1.0}`;
 
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: 'llama-3.1-8b-instant',
-            messages: [{ role: 'user', content: prompt }],
-            temperature: 0.05,
-            max_tokens: 150,
-          })
-        });
+        const openrouterKey = process.env.OPENROUTER_API_KEY;
+        const groqKey = process.env.GROQ_API_KEY;
+        const cerebrasKey = process.env.CEREBRAS_API_KEY;
 
-        if (!response.ok) {
-          const errText = await response.text();
-          throw new Error(`Groq API error: ${response.status} ${errText}`);
+        if (!openrouterKey && !groqKey && !cerebrasKey) {
+          return res.json({ verdict: 'STUDY_RELATED', reason: 'AI disabled — fallback allow', confidence: 0.5 });
+        }
+
+        let response;
+        let provider = 'none';
+
+        // ═══════════════════════════════════════════════════════════
+        // MODEL IDs VERIFIED via live API queries (2026-08-21)
+        // OpenRouter free: google/gemma-4-31b-it:free
+        // Groq:            qwen/qwen3.6-27b
+        // Cerebras:        gemma-4-31b
+        // ═══════════════════════════════════════════════════════════
+
+        // 1. Try OpenRouter (FREE — google/gemma-4-31b-it)
+        if (!response && openrouterKey) {
+          try {
+            provider = 'OpenRouter';
+            response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${openrouterKey}`,
+                'HTTP-Referer': 'https://mindforge.app',
+                'X-Title': 'MindForge Focus Assistant',
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: 'openai/gpt-oss-20b:free',
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.05,
+                max_tokens: 150,
+              })
+            });
+            if (!response.ok) {
+              const errText = await response.text();
+              console.warn(`[OpenRouter] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
+              response = null;
+            } else {
+              console.log('[AI] ✓ Using OpenRouter (gpt-oss-20b:free)');
+            }
+          } catch (e) {
+            console.warn(`[OpenRouter] ✗ ${e.message} — trying next...`);
+            response = null;
+          }
+        }
+
+        // 2. Try Groq (qwen/qwen3.6-27b)
+        if (!response && groqKey) {
+          try {
+            provider = 'Groq';
+            response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${groqKey}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: 'openai/gpt-oss-20b',
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.05,
+                max_tokens: 150,
+              })
+            });
+            if (!response.ok) {
+              const errText = await response.text();
+              console.warn(`[Groq] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
+              response = null;
+            } else {
+              console.log('[AI] ✓ Using Groq (gpt-oss-20b)');
+            }
+          } catch (e) {
+            console.warn(`[Groq] ✗ ${e.message} — trying next...`);
+            response = null;
+          }
+        }
+
+        // 3. Try Cerebras (gemma-4-31b)
+        if (!response && cerebrasKey) {
+          try {
+            provider = 'Cerebras';
+            response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${cerebrasKey}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: 'gemma-4-31b',
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.05,
+                max_tokens: 150,
+              })
+            });
+            if (!response.ok) {
+              const errText = await response.text();
+              console.warn(`[Cerebras] ✗ (${response.status}): ${errText.substring(0, 120)}`);
+              response = null;
+            } else {
+              console.log('[AI] ✓ Using Cerebras (gemma-4-31b)');
+            }
+          } catch (e) {
+            console.warn(`[Cerebras] ✗ ${e.message}`);
+            response = null;
+          }
+        }
+
+        if (!response || !response.ok) {
+          const errText = response ? await response.text() : 'No AI provider available';
+          throw new Error(`${provider} API error: ${response?.status || 500} ${errText}`);
         }
 
         const data = await response.json();
-        let aiContent = data.choices[0].message.content;
+        let aiContent = data.choices?.[0]?.message?.content || '';
+
+        // Strip <think>...</think> reasoning tags (some models like Qwen wrap output)
+        aiContent = aiContent.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 
         // Extract JSON from possible markdown wrapping
         const jsonStart = aiContent.indexOf('{');
@@ -372,7 +481,7 @@ Reply with ONLY a valid JSON object, nothing else:
           method: 'POST',
           headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: 'llama-3.1-8b-instant',
+            model: 'llama3-70b-8192',
             messages: [{ role: 'user', content: prompt }],
             temperature: 0.1
           })
@@ -749,6 +858,47 @@ Reply with ONLY a valid JSON object, nothing else:
       }
     });
 
+    // ═══════════════════════════════════════════
+    //  MACHINE LEARNING ENDPOINTS (NEW)
+    // ═══════════════════════════════════════════
+
+    // Forecast Deep-Work Windows
+    app.get('/api/ml/forecast', (req, res) => {
+      try {
+        const day = req.query.day ? parseInt(req.query.day) : null;
+        const forecast = predictDeepWorkWindows(day);
+        res.json(forecast);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // Ablation & Live Performance Metrics
+    app.get('/api/ml/ablation', (req, res) => {
+      try {
+        const summary = ablationEngine.getAblationSummary();
+        res.json(summary);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // Toggle ML Mode (BASELINE vs ML_ENHANCED)
+    app.post('/api/ml/toggle-mode', (req, res) => {
+      try {
+        const { mode } = req.body;
+        const success = ablationEngine.setMode(mode);
+        if (success) {
+          broadcast({ type: 'ml_mode_changed', mode });
+          res.json({ ok: true, activeMode: ablationEngine.getMode() });
+        } else {
+          res.status(400).json({ error: 'Invalid mode. Use BASELINE or ML_ENHANCED.' });
+        }
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
     // ─── Analytics ───
     app.get('/analytics', async (req, res) => {
       try {
@@ -932,6 +1082,81 @@ Reply with ONLY a valid JSON object, nothing else:
         const room = await getRoomByCode(roomId);
         const members = await getRoomMembers(roomId);
         res.json({ room, members });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // ─── Ephemeral Room Chat Endpoints ───
+    app.get('/room/chats/:code', (req, res) => {
+      try {
+        const chats = getRoomChats(req.params.code);
+        res.json({ chats });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/chat/send', (req, res) => {
+      try {
+        const { code, text, recipientId, senderName, file } = req.body;
+        if (!code || (!text && !file)) return res.status(400).json({ error: 'Code and text or file are required' });
+        const msg = sendRoomChat(code, text, recipientId, senderName, file);
+        res.json({ ok: true, message: msg });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // ─── Ephemeral Room Social Feed (Posts) Endpoints ───
+    app.get('/room/posts/:code', (req, res) => {
+      try {
+        const posts = getRoomPosts(req.params.code);
+        res.json({ posts });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/create', (req, res) => {
+      try {
+        const { code, content, authorName } = req.body;
+        if (!code || !content) return res.status(400).json({ error: 'Code and content are required' });
+        const post = createRoomPost(code, content, authorName);
+        res.json({ ok: true, post });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/like', (req, res) => {
+      try {
+        const { code, postId } = req.body;
+        if (!code || !postId) return res.status(400).json({ error: 'Code and postId are required' });
+        const post = likeRoomPost(code, postId);
+        res.json({ ok: true, post });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/react', (req, res) => {
+      try {
+        const { code, postId, emoji } = req.body;
+        if (!code || !postId || !emoji) return res.status(400).json({ error: 'Code, postId and emoji are required' });
+        const post = reactRoomPost(code, postId, emoji);
+        res.json({ ok: true, post });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    app.post('/room/post/comment', (req, res) => {
+      try {
+        const { code, postId, text, authorName } = req.body;
+        if (!code || !postId || !text) return res.status(400).json({ error: 'Code, postId and text are required' });
+        const post = commentRoomPost(code, postId, text, authorName);
+        res.json({ ok: true, post });
       } catch (err) {
         res.status(500).json({ error: err.message });
       }

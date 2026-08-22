@@ -406,26 +406,26 @@ async function classifyTab(tabId, url, title) {
   }
 
   // ═══════════════════════════════════════════════════════════════════════
-  // PRECISION GUARD: If content script hasn't loaded yet (extractionMethod
-  // 'none'), we have no real page content to make an accurate decision.
-  // DO NOT block — just show a neutral indicator and wait for CONTENT_EXTRACTED
-  // which fires ~1s later with the actual video title / page content.
-  // This prevents the flash-block on YouTube videos before the title loads.
+  // PRECISION GUARD: On content-driven pages (YouTube watch, Reddit posts),
+  // if the real video or post title hasn't rendered in the DOM yet,
+  // DO NOT BLOCK! Keep overlay hidden, set indicator to neutral, and wait
+  // for CONTENT_EXTRACTED which fires ~1s later with the actual title.
   // ═══════════════════════════════════════════════════════════════════════
-  if (extractedContent.extractionMethod === 'none' && sessionState.active && sessionState.goal) {
-    const isContentPage = (
-      (hostname.includes('youtube.com') && url.includes('/watch')) ||
-      (hostname.includes('reddit.com') && url.includes('/comments/'))
-    );
-    if (isContentPage) {
-      console.log(`[MindForge] ⏳ Deferring classification — waiting for real content from ${hostname}`);
-      try {
-        await chrome.tabs.sendMessage(tabId, { type: 'UPDATE_INDICATOR', category: 'neutral', confidence: 0 });
-      } catch (e) { /* content script not ready yet */ }
-      return; // CONTENT_EXTRACTED will re-trigger with real title
-    }
-  }
+  const isYouTubeWatch = (hostname.includes('youtube.com') && (url.includes('/watch') || url.includes('/shorts')));
+  const isRedditPost = (hostname.includes('reddit.com') && url.includes('/comments/'));
+  const isContentPage = isYouTubeWatch || isRedditPost;
 
+  const rawTitle = extractedContent.title || title || '';
+  const cleanTitle = rawTitle.replace(/^\(\d+\)\s*/, '').replace(/\s*-\s*YouTube\s*$/i, '').trim();
+  const hasRealTitle = cleanTitle.length > 2 && cleanTitle.toLowerCase() !== 'youtube';
+
+  if (isContentPage && sessionState.active && sessionState.goal && (!hasRealTitle || extractedContent.extractionMethod === 'none')) {
+    console.log(`[MindForge] ⏳ Deferring classification — waiting for real video/post title from ${hostname}`);
+    try {
+      await chrome.tabs.sendMessage(tabId, { type: 'UPDATE_INDICATOR', category: 'neutral', confidence: 0 });
+    } catch (e) { /* content script not ready yet */ }
+    return; // CONTENT_EXTRACTED will re-trigger with real title
+  }
 
   const allowlist = await getAllowlist();
   const blocklist = await getBlocklist();
@@ -469,7 +469,6 @@ async function classifyTab(tabId, url, title) {
   if (sessionState.active && wsConnection && wsConnection.readyState === 1) {
     wsConnection.send(JSON.stringify(eventPayload));
   } else {
-    // We don't necessarily need to ping if there's no session, but we can try POSTing to Django
     sendEventToDesktop(url, extractedContent.title, result.category, result.confidence, result.contentType)
       .catch(err => console.warn('[MindForge] Desktop event error:', err.message));
   }
@@ -495,17 +494,14 @@ async function classifyTab(tabId, url, title) {
   const needsAI = Boolean(sessionState.goal) && !isDomainTier;
 
   if (needsAI && sessionState.goal) {
-    console.log(`[MindForge] \u{1F916} Escalating to AI for ${extractedContent.hostname} (local: ${result.category} @ ${result.confidence.toFixed(2)})`);
+    console.log(`[MindForge] 🤖 Escalating to AI for ${extractedContent.hostname} (local: ${result.category} @ ${result.confidence.toFixed(2)})`);
 
-    // ═══════════════════════════════════════
-    // PRECISION FIX: Do NOT show any overlay from local classifier while AI is pending.
-    // Only show the indicator as "thinking" state. The AI verdict is the single source of truth.
-    // This prevents the false-positive "block then unblock" flash on productive content.
-    // ═══════════════════════════════════════
+    // PRECISION FIX: Do NOT show any overlay while AI is pending.
+    // Only set indicator as thinking. AI verdict is the single source of truth.
     try {
       await chrome.tabs.sendMessage(tabId, {
         type: 'UPDATE_INDICATOR',
-        category: 'neutral', // show neutral indicator while AI is thinking
+        category: 'neutral',
         confidence: 0,
       });
     } catch (e) { /* content script may not be ready */ }
@@ -515,14 +511,20 @@ async function classifyTab(tabId, url, title) {
       const aiResult = await classifyWithAI(extractedContent, sessionState.goal);
 
       if (!aiResult) {
-        // AI unavailable — fall through to local result (below)
-        console.log(`[MindForge] \u{1F916} AI unavailable, falling back to local result`);
+        if (isContentPage) {
+          console.log(`[MindForge] 🛡 AI unavailable for content page ${hostname} — safe fallback (do not block)`);
+          try {
+            await chrome.tabs.sendMessage(tabId, { type: 'HIDE_OVERLAY' });
+            await chrome.tabs.sendMessage(tabId, { type: 'UPDATE_INDICATOR', category: 'neutral', confidence: 0.5 });
+          } catch (_) {}
+          return;
+        }
         applyLocalUI(tabId, result, extractedContent, sessionState);
         return;
       }
 
       const aiClassification = aiVerdictToResult(aiResult, result);
-      console.log(`[MindForge] \u{1F916} AI verdict: ${aiResult.verdict} \u2014 ${aiResult.reason}`);
+      console.log(`[MindForge] 🤖 AI verdict: ${aiResult.verdict} — ${aiResult.reason}`);
 
       // Update classification cache
       lastClassification[tabId] = { ...aiClassification, hostname: extractedContent.hostname };
@@ -546,7 +548,7 @@ async function classifyTab(tabId, url, title) {
 
       // Apply AI-powered UI action — this is the ONLY time overlay/block decisions are made
       if (aiResult.verdict === 'DISTRACTION') {
-        console.log(`[MindForge] \ud83d\udeab AI BLOCKED: ${extractedContent.hostname} \u2014 ${aiResult.reason}`);
+        console.log(`[MindForge] 🚫 AI BLOCKED: ${extractedContent.hostname} — ${aiResult.reason}`);
         try {
           await chrome.tabs.sendMessage(tabId, {
             type: 'SHOW_OVERLAY',
@@ -558,7 +560,7 @@ async function classifyTab(tabId, url, title) {
           });
         } catch (e) { console.warn('[MindForge] sendMessage error (ai-overlay):', e.message); }
       } else if (aiResult.verdict === 'STUDY_RELATED') {
-        console.log(`[MindForge] \ud83d\udcda AI NUDGE: ${extractedContent.hostname} \u2014 study-related but not ${sessionState.goal}`);
+        console.log(`[MindForge] 📚 AI NUDGE: ${extractedContent.hostname} — study-related but not ${sessionState.goal}`);
         try {
           await chrome.tabs.sendMessage(tabId, {
             type: 'SHOW_NUDGE',
@@ -570,7 +572,7 @@ async function classifyTab(tabId, url, title) {
         } catch (e) { console.warn('[MindForge] sendMessage error (ai-nudge):', e.message); }
       } else {
         // GOAL_RELEVANT — approved, clear any stale overlays
-        console.log(`[MindForge] \u{1F3AF} AI APPROVED: ${extractedContent.hostname} \u2014 relevant to ${sessionState.goal}`);
+        console.log(`[MindForge] 🎯 AI APPROVED: ${extractedContent.hostname} — relevant to ${sessionState.goal}`);
         try {
           await chrome.tabs.sendMessage(tabId, { type: 'HIDE_OVERLAY' });
           await chrome.tabs.sendMessage(tabId, {
@@ -581,10 +583,17 @@ async function classifyTab(tabId, url, title) {
         } catch (e) { console.warn('[MindForge] sendMessage error (ai-approve):', e.message); }
       }
     } catch (err) {
-      console.warn('[MindForge] AI classify error, falling back to local:', err.message);
+      console.warn('[MindForge] AI classify error, falling back to safe UI:', err.message);
+      if (isContentPage) {
+        try {
+          await chrome.tabs.sendMessage(tabId, { type: 'HIDE_OVERLAY' });
+          await chrome.tabs.sendMessage(tabId, { type: 'UPDATE_INDICATOR', category: 'neutral', confidence: 0.5 });
+        } catch (_) {}
+        return;
+      }
       applyLocalUI(tabId, result, extractedContent, sessionState);
     }
-    return; // AI path handled everything — do not fall through to local UI
+    return; // AI path handled everything
   }
 
   // No AI escalation needed — apply LOCAL classification immediately
@@ -648,6 +657,8 @@ async function classifyTabWithContent(tabId, url, title, extractedContent) {
   // AI-first: always escalate to AI when goal is active
   const isDomainTier = result.method && result.method.includes('domain-tier');
   const needsAI = Boolean(sessionState.goal) && !isDomainTier;
+  const isContentPage = (hostname.includes('youtube.com') && (url.includes('/watch') || url.includes('/shorts'))) ||
+                        (hostname.includes('reddit.com') && url.includes('/comments/'));
 
   if (needsAI && sessionState.goal) {
     console.log(`[MindForge] 🤖 AI escalation (content-extracted path): ${hostname}`);
@@ -658,6 +669,14 @@ async function classifyTabWithContent(tabId, url, title, extractedContent) {
     try {
       const aiResult = await classifyWithAI(extractedContent, sessionState.goal);
       if (!aiResult) {
+        if (isContentPage) {
+          console.log(`[MindForge] 🛡 AI unavailable for ${hostname} — safe fallback (do not block)`);
+          try {
+            await chrome.tabs.sendMessage(tabId, { type: 'HIDE_OVERLAY' });
+            await chrome.tabs.sendMessage(tabId, { type: 'UPDATE_INDICATOR', category: 'neutral', confidence: 0.5 });
+          } catch (_) {}
+          return;
+        }
         applyLocalUI(tabId, result, extractedContent, sessionState);
         return;
       }
@@ -691,7 +710,14 @@ async function classifyTabWithContent(tabId, url, title, extractedContent) {
         } catch {}
       }
     } catch (err) {
-      console.warn('[MindForge] AI classify error, falling back to local:', err.message);
+      console.warn('[MindForge] AI classify error, falling back to safe UI:', err.message);
+      if (isContentPage) {
+        try {
+          await chrome.tabs.sendMessage(tabId, { type: 'HIDE_OVERLAY' });
+          await chrome.tabs.sendMessage(tabId, { type: 'UPDATE_INDICATOR', category: 'neutral', confidence: 0.5 });
+        } catch (_) {}
+        return;
+      }
       applyLocalUI(tabId, result, extractedContent, sessionState);
     }
     return;

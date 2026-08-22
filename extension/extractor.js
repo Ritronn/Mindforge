@@ -61,11 +61,15 @@ function extractYouTubeContent() {
   // ── Video Title ──
   // Try multiple selectors because YouTube's DOM changes frequently
   const titleSelectors = [
+    '#above-the-fold #title h1 yt-formatted-string',
     'h1.ytd-watch-metadata yt-formatted-string',
-    'h1.ytd-watch-metadata',
+    'yt-formatted-string.ytd-watch-metadata',
+    '#above-the-fold h1',
     '#title h1 yt-formatted-string',
     '#title h1',
+    'h1.title yt-formatted-string',
     'h1.title',
+    'meta[name="title"]',
     'meta[property="og:title"]',
   ];
 
@@ -76,12 +80,15 @@ function extractYouTubeContent() {
     } else {
       title = document.querySelector(sel)?.textContent?.trim() || '';
     }
-    if (title) break;
+    if (title && title.toLowerCase() !== 'youtube') break;
   }
 
-  // Fallback to document.title and strip " - YouTube"
-  if (!title) {
-    title = document.title.replace(/\s*-\s*YouTube\s*$/, '').trim();
+  // Fallback to document.title and strip notification counts and " - YouTube"
+  if (!title || title.toLowerCase() === 'youtube') {
+    title = document.title
+      .replace(/^\(\d+\)\s*/, '')
+      .replace(/\s*-\s*YouTube\s*$/i, '')
+      .trim();
   }
 
   // ── Channel Name ──

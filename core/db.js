@@ -819,6 +819,8 @@ async function createTag(name, color, targetMinutes, targetType) {
   return { data };
 }
 
+let tagsTableMissingWarned = false;
+
 /**
  * Get all tags for the current user, updating streaks if broken
  */
@@ -832,7 +834,10 @@ async function getTags() {
     .order('created_at', { ascending: true });
 
   if (error) {
-    console.error('[DB] getTags error:', error.message);
+    if (!tagsTableMissingWarned) {
+      console.warn('[DB] Tags table not found in Supabase. Run supabase_schema.sql to enable tags.');
+      tagsTableMissingWarned = true;
+    }
     return [];
   }
 

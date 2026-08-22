@@ -303,11 +303,57 @@ const GAME_DIR_PATTERNS = [
   /xbox games/i,
 ];
 
+// ═══════════════════════════════════════════════════════════════════
+// TITLE-BASED GAME/DISTRACTION KEYWORDS
+// Catches games running under generic process names (e.g. Google
+// Play Games uses "client", "Service", "crosvm" as process names)
+// ═══════════════════════════════════════════════════════════════════
+const GAME_TITLE_KEYWORDS = [
+  'play games', 'google play games',
+  'bouncemasters', 'penguin games',
+  'subway surfers', 'candy crush', 'angry birds',
+  'clash of clans', 'clash royale', 'brawl stars',
+  'pubg mobile', 'call of duty mobile', 'cod mobile',
+  'free fire', 'garena', 'mobile legends',
+  'genshin impact', 'honkai',
+  'asphalt', 'temple run', 'fruit ninja',
+  'among us', 'stumble guys', 'fall guys',
+  'roblox', 'minecraft',
+  'wordle', 'crossword', 'sudoku',
+  'solitaire', 'mahjong', 'chess',
+  'poker', 'blackjack',
+];
+
+// Generic process names used by Android subsystem / emulators
+// These need title-based classification instead of process name
+const ANDROID_SUBSYSTEM_PROCESSES = [
+  'client', 'service', 'crosvm', 'vmcompute',
+  'wslhost', 'vmmem', 'qemu-system',
+  'noxvmhandle', 'bluestacks', 'ldplayer',
+  'memu', 'gameloop',
+];
+
+// Critical system and essential tools that should NEVER be killed
+const SYSTEM_SAFE_PROCESSES = [
+  'explorer', 'taskmgr', 'dwm', 'csrss', 'smss', 'lsass', 'winlogon',
+  'services', 'svchost', 'system', 'idle', 'conhost', 'fontdrvhost',
+  'sihost', 'ctfmon', 'shellexperiencehost', 'startmenuexperiencehost',
+  'searchhost', 'searchindexer', 'runtimebroker', 'applicationframehost',
+  'lockapp', 'securityhealthservice', 'smartscreen', 'antigravity',
+  'mindforge', 'electron', 'node', 'powershell', 'pwsh', 'cmd', 'git'
+];
+
+// AI App Classification In-Memory Cache (Key -> { category, reason, confidence, timestamp })
+const aiAppClassificationCache = new Map();
+const pendingAiLookups = new Set();
+const AI_CACHE_TTL = 60 * 60 * 1000; // 1 hour cache to minimize API calls
+
 let lastApp = null;
 let watcherInterval = null;
 let psScriptPath = null;
 let blockScriptPath = null;
 let broadcastFn = null;
+let psInFlight = false; // Guard against overlapping PS calls
 
 // ═══════════════════════════════════════════════════════════════════
 // GRACE PERIOD TRACKER
@@ -318,19 +364,215 @@ const GRACE_PERIOD_MS = 15000; // 15 seconds
 let distractionTimers = {};
 
 /**
- * Classify an app into: productive | distraction | neutral | browser
- * Uses multi-layer detection: name match → exe pattern → directory check
+ * Trigger background AI classification for unknown applications
  */
-function categorizeApp(appName, title, exePath) {
+function triggerAiClassification(appName, title, exePath, sessionGoal) {
+  if (!appName) return;
+  const lowerApp = appName.toLowerCase();
+  if (SYSTEM_SAFE_PROCESSES.includes(lowerApp)) return;
+
+  const cacheKey = `${lowerApp}_${(title || '').substring(0, 30).toLowerCase()}`;
+  if (pendingAiLookups.has(cacheKey)) return;
+
+  pendingAiLookups.add(cacheKey);
+
+  callAiToClassifyApp(appName, title, exePath, sessionGoal)
+    .then((result) => {
+      aiAppClassificationCache.set(cacheKey, {
+        category: result.category,
+        reason: result.reason,
+        confidence: result.confidence,
+        timestamp: Date.now()
+      });
+      console.log(`[Watcher] 🤖 AI classified: ${appName} ("${title}") → ${result.category.toUpperCase()} (${result.reason}) [conf: ${result.confidence}]`);
+    })
+    .catch((err) => {
+      console.warn(`[Watcher] AI classification error for ${appName}:`, err.message);
+    })
+    .finally(() => {
+      pendingAiLookups.delete(cacheKey);
+    });
+}
+
+/**
+ * Call Groq/Cerebras/OpenRouter/Gemini to classify an unknown desktop app
+ */
+async function callAiToClassifyApp(appName, title, exePath, sessionGoal) {
+  const prompt = `You are a strict focus enforcement AI analyzing active desktop apps on a student's PC.
+Session Goal: "${sessionGoal || 'Focus & Deep Work'}"
+
+App to evaluate:
+- Process: "${appName}"
+- Title: "${title || ''}"
+- Executable: "${exePath || ''}"
+
+Classify into EXACTLY ONE:
+1. "DISTRACTION" - Video games, emulators, gaming launchers (Steam/Epic/Riot/EA), gambling, social media feed, streaming videos, entertainment.
+2. "PRODUCTIVE" - Code editors, IDEs, terminals, docs, math/study tools, work communications.
+3. "NEUTRAL" - System utilities, file managers, calculators, settings, drivers.
+
+BE STRICT: If it is a game or leisure app, classify as DISTRACTION.
+
+Reply ONLY with valid JSON:
+{"verdict": "DISTRACTION" | "PRODUCTIVE" | "NEUTRAL", "reason": "1 short sentence", "confidence": 0.85}`;
+
+  const groqKey = process.env.GROQ_API_KEY;
+  const cerebrasKey = process.env.CEREBRAS_API_KEY;
+  const openrouterKey = process.env.OPENROUTER_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  let response = null;
+
+  // 1. Try Groq (ultra-fast)
+  if (groqKey) {
+    try {
+      response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${groqKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.05,
+          max_tokens: 120,
+        })
+      });
+      if (!response.ok) response = null;
+    } catch (_) { response = null; }
+  }
+
+  // 2. Try Cerebras
+  if (!response && cerebrasKey) {
+    try {
+      response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${cerebrasKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'llama3.1-8b',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.05,
+          max_tokens: 120,
+        })
+      });
+      if (!response.ok) response = null;
+    } catch (_) { response = null; }
+  }
+
+  // 3. Try OpenRouter
+  if (!response && openrouterKey) {
+    try {
+      response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openrouterKey}`,
+          'HTTP-Referer': 'https://mindforge.app',
+          'X-Title': 'MindForge Focus Assistant',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'google/gemma-4-31b-it:free',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.05,
+          max_tokens: 120,
+        })
+      });
+      if (!response.ok) response = null;
+    } catch (_) { response = null; }
+  }
+
+  // 4. Try Gemini
+  if (!response && geminiKey) {
+    try {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.05, maxOutputTokens: 120 }
+        })
+      });
+      if (response.ok) {
+        const gemData = await response.json();
+        const text = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return parseAiAppResponse(text);
+      }
+      response = null;
+    } catch (_) { response = null; }
+  }
+
+  if (!response || !response.ok) {
+    return { category: 'neutral', reason: 'AI fallback allow', confidence: 0.5 };
+  }
+
+  const data = await response.json();
+  const text = data.choices?.[0]?.message?.content || '';
+  return parseAiAppResponse(text);
+}
+
+function parseAiAppResponse(rawText) {
+  try {
+    let clean = (rawText || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    const start = clean.indexOf('{');
+    const end = clean.lastIndexOf('}');
+    if (start !== -1 && end !== -1) {
+      clean = clean.substring(start, end + 1);
+    }
+    const parsed = JSON.parse(clean);
+    const verdict = (parsed.verdict || '').toUpperCase();
+    const category = verdict === 'DISTRACTION' ? 'distraction' :
+                     verdict === 'PRODUCTIVE' ? 'productive' : 'neutral';
+    return {
+      category,
+      reason: parsed.reason || `AI classified: ${category}`,
+      confidence: parsed.confidence || 0.85
+    };
+  } catch (_) {
+    return { category: 'neutral', reason: 'AI response parse fallback', confidence: 0.4 };
+  }
+}
+
+/**
+ * Classify an app into: productive | distraction | neutral | browser
+ * Uses multi-layer detection: Safe check → Name match → Title check → EXE pattern → Dir pattern → AI
+ */
+function categorizeApp(appName, title, exePath, sessionGoal) {
   if (!appName) return { category: 'neutral', reason: 'Unknown process' };
 
   const lowerApp = appName.toLowerCase();
   const lowerTitle = (title || '').toLowerCase();
 
+  // Layer 0: System safe process guard
+  if (SYSTEM_SAFE_PROCESSES.includes(lowerApp)) {
+    return { category: 'neutral', reason: 'System critical/safe process' };
+  }
+
   // Layer 1: Direct name match from database
   for (const [key, category] of Object.entries(CATEGORIES)) {
     if (lowerApp === key || lowerApp.includes(key) || lowerTitle.includes(key)) {
       return { category, reason: `Known ${category}: ${key}` };
+    }
+  }
+
+  // Layer 1.5: Title-based game keyword detection
+  // Catches games running under generic process names (Android subsystem,
+  // emulators, Google Play Games, etc.)
+  if (lowerTitle) {
+    for (const keyword of GAME_TITLE_KEYWORDS) {
+      if (lowerTitle.includes(keyword)) {
+        return { category: 'distraction', reason: `Game detected in title: "${keyword}"` };
+      }
+    }
+
+    // Check if generic Android/emulator process is running a game
+    if (ANDROID_SUBSYSTEM_PROCESSES.includes(lowerApp)) {
+      if (lowerTitle.includes('game') || lowerTitle.includes('play')) {
+        return { category: 'distraction', reason: `Android/emulator game: ${title}` };
+      }
     }
   }
 
@@ -349,6 +591,19 @@ function categorizeApp(appName, title, exePath) {
       }
     }
   }
+
+  // Layer 4: AI App Classification (cached or background fetch)
+  const cacheKey = `${lowerApp}_${(title || '').substring(0, 30).toLowerCase()}`;
+  const cachedAi = aiAppClassificationCache.get(cacheKey);
+  if (cachedAi && (Date.now() - cachedAi.timestamp < AI_CACHE_TTL)) {
+    return {
+      category: cachedAi.category,
+      reason: `AI: ${cachedAi.reason}`
+    };
+  }
+
+  // Not in cache: trigger non-blocking AI classification for subsequent polls
+  triggerAiClassification(appName, title, exePath, sessionGoal);
 
   // Default: neutral
   return { category: 'neutral', reason: 'Uncategorized process' };
@@ -406,10 +661,16 @@ try {
  * Get the active foreground window info (Windows) - Async non-blocking
  */
 function getActiveWindowWindowsAsync() {
+  // Prevent overlapping PS calls — if previous call is still running, skip
+  if (psInFlight) return Promise.resolve(null);
+
+  psInFlight = true;
   return new Promise((resolve) => {
     execFile('powershell.exe', [
       '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', psScriptPath,
     ], { timeout: 8000, encoding: 'utf8', windowsHide: true }, (err, stdout) => {
+      psInFlight = false;
+
       if (err || !stdout) {
         if (err && err.code !== 'ETIMEDOUT') {
           console.error('[Watcher] PS Error:', err.message);
@@ -433,10 +694,33 @@ function sendWarningPopup(appName, pid, reason, graceSec) {
   try {
     const safeApp = appName.replace(/'/g, "''");
     const safeReason = reason.replace(/'/g, "''");
-    const msg = `[WARNING] DISTRACTION DETECTED\n\nApp: ${safeApp} (PID: ${pid})\nReason: ${safeReason}\n\nThis app will be CLOSED in ${graceSec} seconds.\nSwitch to a productive app NOW!`;
-    const safeMsg = msg.replace(/'/g, "''").replace(/\n/g, '`n');
-    const ps = `Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show('${safeMsg}', 'MindForge Focus Guard', 'OK', 'Warning')`;
-    exec(`powershell.exe -NoProfile -WindowStyle Hidden -Command "${ps}"`, () => {});
+    const msg = `[WARNING] DISTRACTION DETECTED` + '`n`n' +
+      `App: ${safeApp} (PID: ${pid})` + '`n' +
+      `Reason: ${safeReason}` + '`n`n' +
+      `This app will be CLOSED in ${graceSec} seconds.` + '`n`n' +
+      `Do you want to ALLOW this app for this session?` + '`n' +
+      `Click YES to Whitelist & Keep Open, or NO to Close.`;
+
+    const ps = `Add-Type -AssemblyName PresentationFramework; $res = [System.Windows.MessageBox]::Show('${msg}', 'MindForge Focus Guard', 'YesNo', 'Warning'); Write-Output $res`;
+    exec(`powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "${ps}"`, (err, stdout) => {
+      if (!err && stdout) {
+        const choice = stdout.trim();
+        if (choice === 'Yes') {
+          console.log(`[Watcher] 🛡 User chose to ALLOW app: ${appName}`);
+          session.allowApp(appName);
+          const timerKey = `${appName}_${pid}`;
+          delete distractionTimers[timerKey];
+          session.clearViolation(appName);
+          if (broadcastFn) {
+            broadcastFn({
+              type: 'app_allowed',
+              app: appName,
+              timestamp: Date.now()
+            });
+          }
+        }
+      }
+    });
     console.log(`[Watcher] Warning popup sent for: ${appName} (PID: ${pid})`);
   } catch (err) {
     console.error(`[Watcher] Popup error:`, err.message);
@@ -562,8 +846,9 @@ async function startWatcher(broadcast) {
         isAllowed = true;
       }
 
-      // ─── 3-STATE CLASSIFICATION ───
-      let classification = categorizeApp(appName, title, exePath);
+      // ─── 3-STATE CLASSIFICATION (with AI Fallback) ───
+      const sessionStatus = session.getStatus() || {};
+      let classification = categorizeApp(appName, title, exePath, sessionStatus.goal);
       let category = classification.category;
       let reason = classification.reason;
 

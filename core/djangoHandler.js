@@ -53,6 +53,14 @@ async function startDjango() {
 
   console.log(`[Django] Starting Django server at ${pwaDir}...`);
   console.log(`[Django] Using Python executable at: ${pythonCmd}`);
+
+  // Free up port 8000 if an orphaned process from a previous run is holding it
+  if (process.platform === 'win32') {
+    try {
+      const { execSync } = require('child_process');
+      execSync('powershell.exe -NoProfile -NonInteractive -Command "Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }"', { windowsHide: true });
+    } catch (_) {}
+  }
   
   djangoProcess = spawn(pythonCmd, ['manage.py', 'runserver', '0.0.0.0:8000'], {
     cwd: pwaDir,

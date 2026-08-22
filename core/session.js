@@ -319,6 +319,20 @@ function clearViolation(appName) {
 }
 
 /**
+ * Dynamically whitelist an app during active session
+ */
+function allowApp(appName) {
+  if (!currentSession || !appName) return;
+  const lower = appName.toLowerCase().trim();
+  if (!currentSession.allowedApps.includes(lower)) {
+    currentSession.allowedApps.push(lower);
+  }
+  if (currentSession.violations) {
+    delete currentSession.violations[appName];
+  }
+}
+
+/**
  * Compute time breakdown from events array
  */
 function computeTimeBreakdown(events) {
@@ -389,6 +403,7 @@ module.exports = {
   isActive,
   getStatus,
   getConfig,
+  allowApp,
   setViolationStart,
   clearViolation,
   addBrowserTab,

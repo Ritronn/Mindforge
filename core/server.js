@@ -240,18 +240,38 @@ or
       }
     });
 
+    function parseAiContentVerdict(rawText, title, hostname, sessionGoal) {
+      try {
+        let clean = (rawText || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+        const jsonStart = clean.indexOf('{');
+        const jsonEnd = clean.lastIndexOf('}');
+        if (jsonStart !== -1 && jsonEnd !== -1) {
+          clean = clean.substring(jsonStart, jsonEnd + 1);
+        }
+        const parsed = JSON.parse(clean);
+        const verdict = ['GOAL_RELEVANT', 'STUDY_RELATED', 'DISTRACTION'].includes(parsed.verdict)
+          ? parsed.verdict : 'DISTRACTION';
+
+        console.log(`[AI] Content: "${(title || '').substring(0, 50)}" on ${hostname} → ${verdict} (goal: "${sessionGoal}") — ${parsed.reason}`);
+        return { verdict, reason: parsed.reason || 'AI classified', confidence: parsed.confidence || 0.85 };
+      } catch (e) {
+        console.warn('[Server] AI JSON parse error:', e.message);
+        return { verdict: 'STUDY_RELATED', reason: 'AI JSON parse fallback allow', confidence: 0.4 };
+      }
+    }
+
     // ─── AI Content Classification for Extension (3-Tier) ───
-    // Extension sends page content + session goal → LLM decides:
-    //   GOAL_RELEVANT → directly related to session goal (e.g., "cybersecurity")
-    //   STUDY_RELATED → educational but not goal-specific
-    //   DISTRACTION   → block this mf
     app.post('/ai-classify-content', async (req, res) => {
       const { title, url, hostname, content, sessionGoal } = req.body;
       if (!title && !url) return res.status(400).json({ error: 'Missing title or url' });
 
       try {
-        const apiKey = process.env.GROQ_API_KEY;
-        if (!apiKey) {
+        const groqKey = process.env.GROQ_API_KEY;
+        const cerebrasKey = process.env.CEREBRAS_API_KEY;
+        const openrouterKey = process.env.OPENROUTER_API_KEY;
+        const geminiKey = process.env.GEMINI_API_KEY;
+
+        if (!openrouterKey && !groqKey && !cerebrasKey && !geminiKey) {
           return res.json({ verdict: 'STUDY_RELATED', reason: 'AI disabled — fallback allow', confidence: 0.5 });
         }
 
@@ -286,25 +306,70 @@ IMPORTANT RULES:
 Reply with ONLY a JSON object, nothing else:
 {"verdict": "GOAL_RELEVANT" or "STUDY_RELATED" or "DISTRACTION", "reason": "1 sentence explanation", "confidence": 0.0-1.0}`;
 
-        const openrouterKey = process.env.OPENROUTER_API_KEY;
-        const groqKey = process.env.GROQ_API_KEY;
-        const cerebrasKey = process.env.CEREBRAS_API_KEY;
-
-        if (!openrouterKey && !groqKey && !cerebrasKey) {
-          return res.json({ verdict: 'STUDY_RELATED', reason: 'AI disabled — fallback allow', confidence: 0.5 });
-        }
-
-        let response;
+        let response = null;
         let provider = 'none';
 
-        // ═══════════════════════════════════════════════════════════
-        // MODEL IDs VERIFIED via live API queries (2026-08-21)
-        // OpenRouter free: google/gemma-4-31b-it:free
-        // Groq:            qwen/qwen3.6-27b
-        // Cerebras:        gemma-4-31b
-        // ═══════════════════════════════════════════════════════════
+        // 1. Try Groq (ultra-fast: llama-3.3-70b-versatile)
+        if (groqKey) {
+          try {
+            provider = 'Groq';
+            response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${groqKey}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.05,
+                max_tokens: 150,
+              })
+            });
+            if (!response.ok) {
+              const errText = await response.text();
+              console.warn(`[Groq] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
+              response = null;
+            } else {
+              console.log('[AI] ✓ Using Groq (llama-3.3-70b-versatile)');
+            }
+          } catch (e) {
+            console.warn(`[Groq] ✗ ${e.message} — trying next...`);
+            response = null;
+          }
+        }
 
-        // 1. Try OpenRouter (FREE — google/gemma-4-31b-it)
+        // 2. Try Cerebras (llama3.1-8b)
+        if (!response && cerebrasKey) {
+          try {
+            provider = 'Cerebras';
+            response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${cerebrasKey}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: 'llama3.1-8b',
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.05,
+                max_tokens: 150,
+              })
+            });
+            if (!response.ok) {
+              const errText = await response.text();
+              console.warn(`[Cerebras] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
+              response = null;
+            } else {
+              console.log('[AI] ✓ Using Cerebras (llama3.1-8b)');
+            }
+          } catch (e) {
+            console.warn(`[Cerebras] ✗ ${e.message}`);
+            response = null;
+          }
+        }
+
+        // 3. Try OpenRouter (FREE — google/gemma-4-31b-it)
         if (!response && openrouterKey) {
           try {
             provider = 'OpenRouter';
@@ -317,7 +382,7 @@ Reply with ONLY a JSON object, nothing else:
                 'Content-Type': 'application/json'
               },
               body: JSON.stringify({
-                model: 'openai/gpt-oss-20b:free',
+                model: 'google/gemma-4-31b-it:free',
                 messages: [{ role: 'user', content: prompt }],
                 temperature: 0.05,
                 max_tokens: 150,
@@ -328,7 +393,7 @@ Reply with ONLY a JSON object, nothing else:
               console.warn(`[OpenRouter] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
               response = null;
             } else {
-              console.log('[AI] ✓ Using OpenRouter (gpt-oss-20b:free)');
+              console.log('[AI] ✓ Using OpenRouter (gemma-4-31b-it:free)');
             }
           } catch (e) {
             console.warn(`[OpenRouter] ✗ ${e.message} — trying next...`);
@@ -336,62 +401,27 @@ Reply with ONLY a JSON object, nothing else:
           }
         }
 
-        // 2. Try Groq (qwen/qwen3.6-27b)
-        if (!response && groqKey) {
+        // 4. Try Gemini fallback
+        if (!response && geminiKey) {
           try {
-            provider = 'Groq';
-            response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            provider = 'Gemini';
+            response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`, {
               method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${groqKey}`,
-                'Content-Type': 'application/json'
-              },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                model: 'openai/gpt-oss-20b',
-                messages: [{ role: 'user', content: prompt }],
-                temperature: 0.05,
-                max_tokens: 150,
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.05, maxOutputTokens: 150 }
               })
             });
-            if (!response.ok) {
-              const errText = await response.text();
-              console.warn(`[Groq] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
-              response = null;
-            } else {
-              console.log('[AI] ✓ Using Groq (gpt-oss-20b)');
+            if (response.ok) {
+              const gemData = await response.json();
+              const text = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              console.log('[AI] ✓ Using Gemini (gemini-1.5-flash)');
+              return res.json(parseAiContentVerdict(text, title, hostname, sessionGoal));
             }
-          } catch (e) {
-            console.warn(`[Groq] ✗ ${e.message} — trying next...`);
             response = null;
-          }
-        }
-
-        // 3. Try Cerebras (gemma-4-31b)
-        if (!response && cerebrasKey) {
-          try {
-            provider = 'Cerebras';
-            response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${cerebrasKey}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                model: 'gemma-4-31b',
-                messages: [{ role: 'user', content: prompt }],
-                temperature: 0.05,
-                max_tokens: 150,
-              })
-            });
-            if (!response.ok) {
-              const errText = await response.text();
-              console.warn(`[Cerebras] ✗ (${response.status}): ${errText.substring(0, 120)}`);
-              response = null;
-            } else {
-              console.log('[AI] ✓ Using Cerebras (gemma-4-31b)');
-            }
           } catch (e) {
-            console.warn(`[Cerebras] ✗ ${e.message}`);
+            console.warn(`[Gemini] ✗ ${e.message}`);
             response = null;
           }
         }
@@ -402,24 +432,8 @@ Reply with ONLY a JSON object, nothing else:
         }
 
         const data = await response.json();
-        let aiContent = data.choices?.[0]?.message?.content || '';
-
-        // Strip <think>...</think> reasoning tags (some models like Qwen wrap output)
-        aiContent = aiContent.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-
-        // Extract JSON from possible markdown wrapping
-        const jsonStart = aiContent.indexOf('{');
-        const jsonEnd = aiContent.lastIndexOf('}');
-        if (jsonStart !== -1 && jsonEnd !== -1) {
-          aiContent = aiContent.substring(jsonStart, jsonEnd + 1);
-        }
-
-        const parsed = JSON.parse(aiContent);
-        const verdict = ['GOAL_RELEVANT', 'STUDY_RELATED', 'DISTRACTION'].includes(parsed.verdict)
-          ? parsed.verdict : 'DISTRACTION';
-
-        console.log(`[AI] Content: "${(title || '').substring(0, 50)}" on ${hostname} → ${verdict} (goal: "${sessionGoal}") — ${parsed.reason}`);
-        res.json({ verdict, reason: parsed.reason, confidence: parsed.confidence || 0.8 });
+        const aiContent = data.choices?.[0]?.message?.content || '';
+        return res.json(parseAiContentVerdict(aiContent, title, hostname, sessionGoal));
       } catch (err) {
         console.error('[Server] AI content classify error:', err.message);
         // Fallback: allow as study-related to avoid false blocks
@@ -549,6 +563,15 @@ Reply with ONLY a valid JSON object, nothing else:
       // Broadcast to UI
       broadcast({ type: 'session_started', ...info });
       res.json({ ok: true, session: info });
+    });
+
+    // Whitelist an app on-the-fly during active session
+    app.post(['/session/allow-app', '/api/session/allow-app'], (req, res) => {
+      const { appName } = req.body;
+      if (!appName) return res.status(400).json({ ok: false, error: 'appName is required' });
+      session.allowApp(appName);
+      broadcast({ type: 'app_allowed', appName, timestamp: Date.now() });
+      res.json({ ok: true, allowedApp: appName.toLowerCase() });
     });
 
     // End the current session → push summary to Supabase

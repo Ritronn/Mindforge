@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell, LineChart, Line, Tooltip, PieChart, Pie } from 'recharts';
 import { analyticsApi, dashboardApi, tagsApi } from '../api';
+import MLPredictivePanel from './MLPredictivePanel';
 
 const CARD = {
   background: '#FFFFFF',
@@ -293,6 +294,11 @@ export default function AnalyticsDashboard() {
             <p style={{ color: '#6B6B65', fontSize: '14px', margin: '4px 0 0' }}>Your focus performance at a glance.</p>
           </div>
           <RangeSelector value={range} onChange={setRange} />
+        </div>
+
+        {/* ML Intelligence & Ablation Panel */}
+        <div style={{ marginBottom: '24px' }}>
+          <MLPredictivePanel />
         </div>
 
         {/* ROW 1: Stats Cards */}

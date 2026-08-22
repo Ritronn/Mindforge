@@ -46,6 +46,8 @@ const {
 const { fetchDevToArticles } = require('./scraper');
 const { startScorer } = require('./scorer');
 const session = require('./session');
+const ablationEngine = require('./ablationEngine');
+const { predictDeepWorkWindows } = require('./deepWorkForecaster');
 const { google } = require('googleapis');
 
 const PORT = 39871;
@@ -843,6 +845,47 @@ Reply with ONLY a valid JSON object, nothing else:
         const date = req.query.date || new Date().toISOString().slice(0, 10);
         const data = await getDailyHabits(date);
         res.json(data);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // ═══════════════════════════════════════════
+    //  MACHINE LEARNING ENDPOINTS (NEW)
+    // ═══════════════════════════════════════════
+
+    // Forecast Deep-Work Windows
+    app.get('/api/ml/forecast', (req, res) => {
+      try {
+        const day = req.query.day ? parseInt(req.query.day) : null;
+        const forecast = predictDeepWorkWindows(day);
+        res.json(forecast);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // Ablation & Live Performance Metrics
+    app.get('/api/ml/ablation', (req, res) => {
+      try {
+        const summary = ablationEngine.getAblationSummary();
+        res.json(summary);
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
+    });
+
+    // Toggle ML Mode (BASELINE vs ML_ENHANCED)
+    app.post('/api/ml/toggle-mode', (req, res) => {
+      try {
+        const { mode } = req.body;
+        const success = ablationEngine.setMode(mode);
+        if (success) {
+          broadcast({ type: 'ml_mode_changed', mode });
+          res.json({ ok: true, activeMode: ablationEngine.getMode() });
+        } else {
+          res.status(400).json({ error: 'Invalid mode. Use BASELINE or ML_ENHANCED.' });
+        }
       } catch (err) {
         res.status(500).json({ error: err.message });
       }

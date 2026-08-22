@@ -1,5 +1,6 @@
 const session = require('./session');
 const { getUserActiveRoom, updateMemberStatus } = require('./db');
+const ablationEngine = require('./ablationEngine');
 
 let scorerInterval = null;
 let previousScores = [];
@@ -96,13 +97,11 @@ function computeScore() {
 }
 
 /**
- * Detect focus spiral
+ * Detect focus spiral using active ML Ablation Engine
  */
 function detectSpiral(currentScore) {
-  if (previousScores.length < 2) return false;
-  const prev1 = previousScores[previousScores.length - 1];
-  const prev2 = previousScores[previousScores.length - 2];
-  return (prev2 - prev1) >= 15 && (prev1 - currentScore) >= 15 && currentScore < 50;
+  const evalResult = ablationEngine.evaluateFocusState(currentScore, previousScores, 2);
+  return evalResult;
 }
 
 function getInterventionMessage(score) {
@@ -132,6 +131,9 @@ function startScorer(broadcastFn) {
     const label = score >= 70 ? 'Deep work' : score >= 50 ? 'Moderate' : 'Distracted';
     console.log(`[Scorer] ★ Focus Score: ${score} (${label})`);
 
+    // Run ML Ablation evaluation
+    const mlEval = detectSpiral(score);
+
     // Broadcast to UI & Chrome Extension
     broadcastFn({
       type: 'score',
@@ -140,16 +142,24 @@ function startScorer(broadcastFn) {
       timestamp: Date.now(),
       label,
       session: session.getStatus(),
+      ml_eval: mlEval
     });
 
     // Update Focus Room status if user is in a room
     updateRoomStatus(score).catch(() => {});
 
-    // Check for spiral
-    if (detectSpiral(score)) {
-      const message = getInterventionMessage(score);
-      console.log(`[Scorer] 🚨 SPIRAL: ${message}`);
-      broadcastFn({ type: 'intervention', message, score, timestamp: Date.now() });
+    // Check for spiral trigger
+    if (mlEval.isSpiral) {
+      const message = mlEval.message || getInterventionMessage(score);
+      console.log(`[Scorer] 🚨 SPIRAL (${mlEval.mode}): ${message}`);
+      broadcastFn({ 
+        type: 'intervention', 
+        message, 
+        score, 
+        timestamp: Date.now(),
+        leadTimeSec: mlEval.leadTimeSec || 0,
+        ml_probability: mlEval.probability || 0.85
+      });
     }
   }, 10000); // Score every 10 seconds for more responsive feedback
 }

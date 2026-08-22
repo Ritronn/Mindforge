@@ -423,7 +423,7 @@ Reply ONLY with valid JSON:
 
   let response = null;
 
-  // 1. Try Groq (ultra-fast)
+  // 1. Try Groq (ultra-fast: openai/gpt-oss-120b or openai/gpt-oss-20b)
   if (groqKey) {
     try {
       response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -433,62 +433,36 @@ Reply ONLY with valid JSON:
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-120b',
           messages: [{ role: 'user', content: prompt }],
           temperature: 0.05,
           max_tokens: 120,
         })
       });
+      if (!response.ok) {
+        // Fallback to gpt-oss-20b
+        response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${groqKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'openai/gpt-oss-20b',
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.05,
+            max_tokens: 120,
+          })
+        });
+      }
       if (!response.ok) response = null;
     } catch (_) { response = null; }
   }
 
-  // 2. Try Cerebras
-  if (!response && cerebrasKey) {
-    try {
-      response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${cerebrasKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'llama3.1-8b',
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.05,
-          max_tokens: 120,
-        })
-      });
-      if (!response.ok) response = null;
-    } catch (_) { response = null; }
-  }
-
-  // 3. Try OpenRouter
-  if (!response && openrouterKey) {
-    try {
-      response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${openrouterKey}`,
-          'HTTP-Referer': 'https://mindforge.app',
-          'X-Title': 'MindForge Focus Assistant',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'google/gemma-4-31b-it:free',
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.05,
-          max_tokens: 120,
-        })
-      });
-      if (!response.ok) response = null;
-    } catch (_) { response = null; }
-  }
-
-  // 4. Try Gemini
+  // 2. Try Gemini (gemini-flash-latest)
   if (!response && geminiKey) {
     try {
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`, {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${geminiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -502,6 +476,48 @@ Reply ONLY with valid JSON:
         return parseAiAppResponse(text);
       }
       response = null;
+    } catch (_) { response = null; }
+  }
+
+  // 3. Try Cerebras
+  if (!response && cerebrasKey) {
+    try {
+      response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${cerebrasKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'gpt-oss-120b',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.05,
+          max_tokens: 120,
+        })
+      });
+      if (!response.ok) response = null;
+    } catch (_) { response = null; }
+  }
+
+  // 4. Try OpenRouter
+  if (!response && openrouterKey) {
+    try {
+      response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openrouterKey}`,
+          'HTTP-Referer': 'https://mindforge.app',
+          'X-Title': 'MindForge Focus Assistant',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'google/gemma-2-9b-it:free',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.05,
+          max_tokens: 120,
+        })
+      });
+      if (!response.ok) response = null;
     } catch (_) { response = null; }
   }
 
@@ -816,7 +832,9 @@ async function startWatcher(broadcast) {
 
     try {
       const win = await getActiveWindowWindowsAsync();
-      const config = session.getConfig();
+      const config = session.getConfig() || { allowedApps: [] };
+
+      if (!session.isActive()) return;
 
       if (!win) {
         session.addEvent('system', 'Idle', null, 'idle', true);

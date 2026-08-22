@@ -67,13 +67,11 @@ function condenseSessionTopics(activities = [], sessionMeta = {}) {
 }
 
 /**
- * Generate 5 MCQ questions using Google Gemini REST API.
+ * Generate 5 MCQ questions using Google Gemini REST API with Groq fallback.
  */
 async function generateQuizWithGemini(condensedContext) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured in .env');
-  }
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const groqKey = process.env.GROQ_API_KEY;
 
   const prompt = `You are MindForge AI Study Tutor. The user just finished a deep work study session.
 Here is the condensed list of topics, subjects, and materials they studied during this session:
@@ -90,46 +88,135 @@ Return a valid JSON object matching this schema:
       "id": 1,
       "question": "Clear, direct question text",
       "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctAnswer": 0, // 0-indexed integer (0 for A, 1 for B, 2 for C, 3 for D)
+      "correctAnswer": 0,
       "explanation": "Short 1-2 sentence explanation of why this answer is correct."
     }
   ]
 }`;
 
-  const payload = JSON.stringify({
-    contents: [
-      {
-        parts: [{ text: prompt }]
+  // 1. Try Gemini (gemini-flash-latest / gemini-flash-lite-latest)
+  if (geminiKey) {
+    try {
+      const payload = JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: "application/json"
+        }
+      });
+
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${geminiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        const textContent = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (textContent) {
+          console.log('[QuizService] ✓ Quiz generated using Gemini (gemini-flash-latest)');
+          return JSON.parse(textContent);
+        }
+      } else {
+        const errText = await response.text();
+        console.warn(`[QuizService] Gemini error (${response.status}): ${errText.substring(0, 100)} — falling back to Groq...`);
       }
-    ],
-    generationConfig: {
-      temperature: 0.4,
-      responseMimeType: "application/json"
+    } catch (e) {
+      console.warn(`[QuizService] Gemini failed: ${e.message} — falling back to Groq...`);
     }
-  });
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`;
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: payload
-  });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    console.error('[QuizService] Gemini API error:', response.status, errText);
-    throw new Error(`Gemini API failed: ${response.status} ${errText}`);
   }
 
-  const result = await response.json();
-  const textContent = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!textContent) {
-    throw new Error('No content returned from Gemini API');
+  // 2. Try Groq (openai/gpt-oss-120b or openai/gpt-oss-20b)
+  if (groqKey) {
+    try {
+      let response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${groqKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'openai/gpt-oss-120b',
+          messages: [{ role: 'user', content: prompt }],
+          response_format: { type: 'json_object' },
+          temperature: 0.4
+        })
+      });
+
+      if (!response.ok) {
+        response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${groqKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'openai/gpt-oss-20b',
+            messages: [{ role: 'user', content: prompt }],
+            response_format: { type: 'json_object' },
+            temperature: 0.4
+          })
+        });
+      }
+
+      if (response.ok) {
+        const d = await response.json();
+        const content = d.choices?.[0]?.message?.content;
+        if (content) {
+          console.log('[QuizService] ✓ Quiz generated using Groq fallback');
+          return JSON.parse(content);
+        }
+      }
+    } catch (e) {
+      console.warn(`[QuizService] Groq failed: ${e.message}`);
+    }
   }
 
-  const parsedQuiz = JSON.parse(textContent);
-  return parsedQuiz;
+  // 3. Fallback: Local Quiz Template
+  console.log('[QuizService] Generating offline fallback quiz template');
+  const subjectName = condensedContext.subject || 'Study Session';
+  return {
+    quizTitle: `Review: ${subjectName}`,
+    questions: [
+      {
+        id: 1,
+        question: `What was the primary focus of your session on "${subjectName}"?`,
+        options: [
+          `Deep focus and comprehensive mastery of ${subjectName}`,
+          "Passive browsing without specific target",
+          "Surface-level review only",
+          "Unrelated general tasks"
+        ],
+        correctAnswer: 0,
+        explanation: `Great work dedicating focused deep work time to ${subjectName}.`
+      },
+      {
+        id: 2,
+        question: `Which active recall strategy will best reinforce the material you studied?`,
+        options: [
+          "Spaced repetition and self-testing",
+          "Rereading the same text immediately",
+          "Ignoring notes until exam day",
+          "Highlighting without summarization"
+        ],
+        correctAnswer: 0,
+        explanation: "Active recall and spaced repetition strengthen long-term memory retrieval pathways."
+      },
+      {
+        id: 3,
+        question: `What is the most effective next step to consolidate what you learned?`,
+        options: [
+          "Explain the core concept simply in your own words (Feynman Technique)",
+          "Switch immediately to high-stimulation social media",
+          "Skip taking notes or review",
+          "Discard any questions you had during the session"
+        ],
+        correctAnswer: 0,
+        explanation: "Teaching or explaining the concept in simple terms highlights gaps in comprehension."
+      }
+    ]
+  };
 }
 
 /**

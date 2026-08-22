@@ -309,7 +309,7 @@ Reply with ONLY a JSON object, nothing else:
         let response = null;
         let provider = 'none';
 
-        // 1. Try Groq (ultra-fast: llama-3.3-70b-versatile)
+        // 1. Try Groq (ultra-fast: openai/gpt-oss-120b or openai/gpt-oss-20b)
         if (groqKey) {
           try {
             provider = 'Groq';
@@ -320,18 +320,34 @@ Reply with ONLY a JSON object, nothing else:
                 'Content-Type': 'application/json'
               },
               body: JSON.stringify({
-                model: 'llama-3.3-70b-versatile',
+                model: 'openai/gpt-oss-120b',
                 messages: [{ role: 'user', content: prompt }],
                 temperature: 0.05,
                 max_tokens: 150,
               })
             });
             if (!response.ok) {
+              // Fallback to 20b
+              response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${groqKey}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  model: 'openai/gpt-oss-20b',
+                  messages: [{ role: 'user', content: prompt }],
+                  temperature: 0.05,
+                  max_tokens: 150,
+                })
+              });
+            }
+            if (!response.ok) {
               const errText = await response.text();
               console.warn(`[Groq] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
               response = null;
             } else {
-              console.log('[AI] ✓ Using Groq (llama-3.3-70b-versatile)');
+              console.log('[AI] ✓ Using Groq');
             }
           } catch (e) {
             console.warn(`[Groq] ✗ ${e.message} — trying next...`);
@@ -339,7 +355,32 @@ Reply with ONLY a JSON object, nothing else:
           }
         }
 
-        // 2. Try Cerebras (llama3.1-8b)
+        // 2. Try Gemini fallback (gemini-flash-latest)
+        if (!response && geminiKey) {
+          try {
+            provider = 'Gemini';
+            response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${geminiKey}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.05, maxOutputTokens: 150 }
+              })
+            });
+            if (response.ok) {
+              const gemData = await response.json();
+              const text = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              console.log('[AI] ✓ Using Gemini (gemini-flash-latest)');
+              return res.json(parseAiContentVerdict(text, title, hostname, sessionGoal));
+            }
+            response = null;
+          } catch (e) {
+            console.warn(`[Gemini] ✗ ${e.message}`);
+            response = null;
+          }
+        }
+
+        // 3. Try Cerebras
         if (!response && cerebrasKey) {
           try {
             provider = 'Cerebras';
@@ -350,7 +391,7 @@ Reply with ONLY a JSON object, nothing else:
                 'Content-Type': 'application/json'
               },
               body: JSON.stringify({
-                model: 'llama3.1-8b',
+                model: 'gpt-oss-120b',
                 messages: [{ role: 'user', content: prompt }],
                 temperature: 0.05,
                 max_tokens: 150,
@@ -361,7 +402,7 @@ Reply with ONLY a JSON object, nothing else:
               console.warn(`[Cerebras] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
               response = null;
             } else {
-              console.log('[AI] ✓ Using Cerebras (llama3.1-8b)');
+              console.log('[AI] ✓ Using Cerebras');
             }
           } catch (e) {
             console.warn(`[Cerebras] ✗ ${e.message}`);
@@ -369,7 +410,7 @@ Reply with ONLY a JSON object, nothing else:
           }
         }
 
-        // 3. Try OpenRouter (FREE — google/gemma-4-31b-it)
+        // 4. Try OpenRouter (FREE — google/gemma-2-9b-it:free)
         if (!response && openrouterKey) {
           try {
             provider = 'OpenRouter';
@@ -382,7 +423,7 @@ Reply with ONLY a JSON object, nothing else:
                 'Content-Type': 'application/json'
               },
               body: JSON.stringify({
-                model: 'google/gemma-4-31b-it:free',
+                model: 'google/gemma-2-9b-it:free',
                 messages: [{ role: 'user', content: prompt }],
                 temperature: 0.05,
                 max_tokens: 150,
@@ -393,35 +434,10 @@ Reply with ONLY a JSON object, nothing else:
               console.warn(`[OpenRouter] ✗ (${response.status}): ${errText.substring(0, 120)} — trying next...`);
               response = null;
             } else {
-              console.log('[AI] ✓ Using OpenRouter (gemma-4-31b-it:free)');
+              console.log('[AI] ✓ Using OpenRouter');
             }
           } catch (e) {
             console.warn(`[OpenRouter] ✗ ${e.message} — trying next...`);
-            response = null;
-          }
-        }
-
-        // 4. Try Gemini fallback
-        if (!response && geminiKey) {
-          try {
-            provider = 'Gemini';
-            response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { temperature: 0.05, maxOutputTokens: 150 }
-              })
-            });
-            if (response.ok) {
-              const gemData = await response.json();
-              const text = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              console.log('[AI] ✓ Using Gemini (gemini-1.5-flash)');
-              return res.json(parseAiContentVerdict(text, title, hostname, sessionGoal));
-            }
-            response = null;
-          } catch (e) {
-            console.warn(`[Gemini] ✗ ${e.message}`);
             response = null;
           }
         }
@@ -464,7 +480,7 @@ Reply with ONLY a valid JSON object, nothing else:
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) return null;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -492,15 +508,27 @@ Reply with ONLY a valid JSON object, nothing else:
         const apiKey = process.env.GROQ_API_KEY;
         if (!apiKey) return null;
 
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        let response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: 'llama3-70b-8192',
+            model: 'openai/gpt-oss-120b',
             messages: [{ role: 'user', content: prompt }],
             temperature: 0.1
           })
         });
+
+        if (!response.ok) {
+          response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'openai/gpt-oss-20b',
+              messages: [{ role: 'user', content: prompt }],
+              temperature: 0.1
+            })
+          });
+        }
 
         if (!response.ok) return null;
         const data = await response.json();

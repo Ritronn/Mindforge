@@ -4,7 +4,7 @@
   "main": "main.js",
   "scripts": {
     "start": "concurrently \"npm run ui\" \"npm run electron\"",
-    "electron": "wait-on http://localhost:5174 && electron .",
+    "electron": "wait-on http://127.0.0.1:5174 -t 60000 && electron .",
     "web": "concurrently \"npm run ui\" \"npm run server\"",
     "server": "node webServer.js",
     "ui": "cd renderer && npm run dev",
